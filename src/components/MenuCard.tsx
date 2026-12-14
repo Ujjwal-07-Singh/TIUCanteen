@@ -40,6 +40,7 @@ export function MenuCard({
   const soldOut = !item.isAvailable || item.dailyStock <= 0;
   const dietary = DIETARY_META[item.dietaryTag];
   const priceText = formatPricePaise(item.pricePaise);
+  const priceBadgeText = item.priceLabel ?? priceText;
 
   return (
     <article
@@ -85,10 +86,10 @@ export function MenuCard({
 
           {/* Top-right Prominent Price Tag */}
           <span
-            aria-label={`Price ${priceText}`}
+            aria-label={`Price ${priceBadgeText}`}
             className="absolute right-3 top-3 rounded-xl bg-tiu-navy/95 px-3 py-1 text-sm font-extrabold text-white shadow-md backdrop-blur-sm"
           >
-            {priceText}
+            {priceBadgeText}
           </span>
         </div>
 

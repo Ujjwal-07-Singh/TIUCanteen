@@ -3,10 +3,13 @@ export type UserRole = "student" | "staff" | "admin";
 export type DietaryTag = "veg" | "non_veg" | "vegan";
 
 export type MenuCategory =
-  | "Quick-Grab"
-  | "Snacks & Rolls"
-  | "Meals & Bowls"
-  | "Beverages";
+  | "Beverages & Mocktails"
+  | "Maggi & Combos"
+  | "Rolls, Frankies & Pao"
+  | "Appetizers & Starters"
+  | "Biryani"
+  | "North Indian & Breads"
+  | "Desserts";
 
 export type OrderStatus =
   | "pending"
@@ -26,6 +29,8 @@ export interface MenuItem {
   category: MenuCategory;
   /** Price stored as integer paise (100 paise = ₹1). */
   pricePaise: number;
+  /** Optional display range or promo label (e.g. "₹70–₹100"). */
+  priceLabel?: string;
   prepTimeMins: number;
   isQuickGrab: boolean;
   dietaryTag: DietaryTag;

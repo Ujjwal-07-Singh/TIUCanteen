@@ -12,7 +12,7 @@ export default function AdminPage() {
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState<MenuCategory>("Snacks & Rolls");
+  const [category, setCategory] = useState<MenuCategory>("Maggi & Combos");
   const [priceRupees, setPriceRupees] = useState("60");
   const [prepTimeMins, setPrepTimeMins] = useState("5");
   const [dailyStock, setDailyStock] = useState("30");
@@ -262,10 +262,13 @@ export default function AdminPage() {
               onChange={(e) => setCategory(e.target.value as MenuCategory)}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
             >
-              <option value="Quick-Grab">Quick-Grab</option>
-              <option value="Snacks & Rolls">Snacks &amp; Rolls</option>
-              <option value="Meals & Bowls">Meals &amp; Bowls</option>
-              <option value="Beverages">Beverages</option>
+              <option value="Beverages & Mocktails">Beverages &amp; Mocktails</option>
+              <option value="Maggi & Combos">Maggi &amp; Combos</option>
+              <option value="Rolls, Frankies & Pao">Rolls, Frankies &amp; Pao</option>
+              <option value="Appetizers & Starters">Appetizers &amp; Starters</option>
+              <option value="Biryani">Biryani</option>
+              <option value="North Indian & Breads">North Indian &amp; Breads</option>
+              <option value="Desserts">Desserts</option>
             </select>
           </div>
 

@@ -295,10 +295,13 @@ export function StudentHomeClient({
               [
                 { id: "ALL", label: "All Items" },
                 { id: "QUICK_GRAB", label: "⚡ Quick-Grab (1–2 min)" },
-                { id: "Quick-Grab", label: "Grab & Go" },
-                { id: "Snacks & Rolls", label: "Snacks & Rolls" },
-                { id: "Meals & Bowls", label: "Meals & Bowls" },
-                { id: "Beverages", label: "Beverages" },
+                { id: "Beverages & Mocktails", label: "Beverages & Mocktails" },
+                { id: "Maggi & Combos", label: "Maggi & Combos" },
+                { id: "Rolls, Frankies & Pao", label: "Rolls & Pao" },
+                { id: "Appetizers & Starters", label: "Appetizers & Starters" },
+                { id: "Biryani", label: "Biryani" },
+                { id: "North Indian & Breads", label: "North Indian & Breads" },
+                { id: "Desserts", label: "Desserts" },
               ] as const
             ).map((pill) => (
               <button
