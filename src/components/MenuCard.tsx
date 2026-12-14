@@ -1,6 +1,7 @@
 "use client";
 
-import { Minus, Plus, Timer, Zap } from "lucide-react";
+import Image from "next/image";
+import { Minus, Plus, Timer, UtensilsCrossed, Zap } from "lucide-react";
 import { formatPricePaise } from "@/lib/pricing";
 import type { DietaryTag, MenuItem } from "@/types/canteen";
 
@@ -42,50 +43,79 @@ export function MenuCard({
 
   return (
     <article
-      className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+      className={`flex flex-col justify-between overflow-hidden rounded-2xl border transition ${
         soldOut
-          ? "border-slate-200 bg-slate-100/80 opacity-75"
-          : "border-slate-200 bg-white shadow-sm hover:border-slate-300"
+          ? "border-slate-200 bg-slate-100/80 opacity-80"
+          : "border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md"
       }`}
     >
       <div>
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Food Photo Header */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+          {item.imageUrl ? (
+            <Image
+              src={item.imageUrl}
+              alt={item.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className={`object-cover transition duration-300 ${
+                soldOut ? "grayscale" : "group-hover:scale-105"
+              }`}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
+              <UtensilsCrossed className="h-10 w-10" />
+            </div>
+          )}
+
+          {/* Top-left Quick-Grab / Popular Badges */}
+          <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+            {item.isQuickGrab && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[11px] font-extrabold text-tiu-navy shadow-sm backdrop-blur-sm">
+                <Zap className="h-3 w-3 fill-tiu-navy text-tiu-navy" />
+                Quick-Grab
+              </span>
+            )}
+            {soldOut && (
+              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
+                Sold Out
+              </span>
+            )}
+          </div>
+
+          {/* Top-right Prominent Price Tag */}
+          <span
+            aria-label={`Price ${priceText}`}
+            className="absolute right-3 top-3 rounded-xl bg-tiu-navy/95 px-3 py-1 text-sm font-extrabold text-white shadow-md backdrop-blur-sm"
+          >
+            {priceText}
+          </span>
+        </div>
+
+        {/* Details */}
+        <div className="p-4 pb-0">
+          <div className="flex items-center gap-1.5">
             <span
               title={dietary.label}
-              className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border ${dietary.border}`}
+              className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border bg-white ${dietary.border}`}
             >
               <span className={`h-2 w-2 rounded-full ${dietary.dot}`} />
             </span>
             <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               {item.category}
             </span>
-            {item.isQuickGrab && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-                <Zap className="h-3 w-3 fill-amber-500 text-amber-600" />
-                Quick-Grab
-              </span>
-            )}
           </div>
 
-          {/* Clear, prominent price tag */}
-          <span
-            aria-label={`Price ${priceText}`}
-            className="shrink-0 rounded-lg bg-tiu-navy px-2.5 py-1 text-sm font-extrabold text-white shadow-sm"
-          >
-            {priceText}
-          </span>
+          <h3 className="mt-2 text-base font-bold text-slate-900">
+            {item.name}
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            {item.description}
+          </p>
         </div>
-
-        <h3 className="mt-2.5 text-base font-bold text-slate-900">
-          {item.name}
-        </h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-600">
-          {item.description}
-        </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="m-4 mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1 font-medium">
             <Timer className="h-3.5 w-3.5 text-slate-400" />

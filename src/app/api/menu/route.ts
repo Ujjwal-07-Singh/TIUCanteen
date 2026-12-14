@@ -28,9 +28,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const { priceRupees, ...rest } = parsed.data;
+  const { priceRupees, imageUrl, ...rest } = parsed.data;
+  const fallbackByCategory: Record<string, string> = {
+    "Quick-Grab": "/images/menu/veg-puff.jpg",
+    "Snacks & Rolls": "/images/menu/paneer-sandwich.jpg",
+    "Meals & Bowls": "/images/menu/veg-thali.jpg",
+    Beverages: "/images/menu/cold-coffee.jpg",
+  };
   const item = getCanteenStore().addMenuItem({
     ...rest,
+    imageUrl: imageUrl || fallbackByCategory[rest.category],
     pricePaise: Math.round(priceRupees * 100),
     isAvailable: true,
   });

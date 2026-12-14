@@ -12,6 +12,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "veg",
     isAvailable: true,
     dailyStock: 45,
+    imageUrl: "/images/menu/cold-coffee.jpg",
     popular: true,
   },
   {
@@ -25,6 +26,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "veg",
     isAvailable: true,
     dailyStock: 80,
+    imageUrl: "/images/menu/masala-chai.jpg",
     popular: true,
   },
   {
@@ -38,6 +40,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "vegan",
     isAvailable: true,
     dailyStock: 40,
+    imageUrl: "/images/menu/lemon-iced-tea.jpg",
   },
   {
     id: "item-veg-puff",
@@ -50,6 +53,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "veg",
     isAvailable: true,
     dailyStock: 50,
+    imageUrl: "/images/menu/veg-puff.jpg",
     popular: true,
   },
   {
@@ -63,6 +67,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "vegan",
     isAvailable: true,
     dailyStock: 60,
+    imageUrl: "/images/menu/samosa-duo.jpg",
   },
   {
     id: "item-paneer-sandwich",
@@ -75,6 +80,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "veg",
     isAvailable: true,
     dailyStock: 35,
+    imageUrl: "/images/menu/paneer-sandwich.jpg",
     popular: true,
   },
   {
@@ -88,6 +94,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "non_veg",
     isAvailable: true,
     dailyStock: 30,
+    imageUrl: "/images/menu/chicken-roll.jpg",
     popular: true,
   },
   {
@@ -101,6 +108,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "non_veg",
     isAvailable: true,
     dailyStock: 40,
+    imageUrl: "/images/menu/egg-maggi.jpg",
   },
   {
     id: "item-veg-thali",
@@ -113,6 +121,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "veg",
     isAvailable: true,
     dailyStock: 40,
+    imageUrl: "/images/menu/veg-thali.jpg",
     popular: true,
   },
   {
@@ -126,6 +135,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "vegan",
     isAvailable: true,
     dailyStock: 28,
+    imageUrl: "/images/menu/chole-bhature.jpg",
   },
   {
     id: "item-chicken-biryani",
@@ -138,6 +148,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "non_veg",
     isAvailable: true,
     dailyStock: 25,
+    imageUrl: "/images/menu/chicken-biryani.jpg",
   },
   {
     id: "item-oreo-shake",
@@ -150,6 +161,7 @@ export const INITIAL_MENU: MenuItem[] = [
     dietaryTag: "veg",
     isAvailable: true,
     dailyStock: 25,
+    imageUrl: "/images/menu/oreo-shake.jpg",
   },
 ];
 

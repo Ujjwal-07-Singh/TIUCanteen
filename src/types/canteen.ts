@@ -31,6 +31,7 @@ export interface MenuItem {
   dietaryTag: DietaryTag;
   isAvailable: boolean;
   dailyStock: number;
+  imageUrl?: string;
   popular?: boolean;
 }
 

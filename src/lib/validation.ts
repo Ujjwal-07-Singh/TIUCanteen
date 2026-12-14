@@ -41,6 +41,7 @@ export const CreateMenuItemSchema = z.object({
   isQuickGrab: z.boolean(),
   dietaryTag: z.enum(["veg", "non_veg", "vegan"]),
   dailyStock: z.number().int().min(1).max(500),
+  imageUrl: z.string().trim().min(1).max(300).optional(),
 });
 
 export const UpdateSlotSchema = z.object({
