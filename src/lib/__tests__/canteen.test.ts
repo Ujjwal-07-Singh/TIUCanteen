@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest";
+import { computeBatchPrepSummary, computeCrowdStatus } from "@/lib/crowd";
+import { formatPricePaise } from "@/lib/pricing";
+import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
+import type { MenuItem, PickupSlot } from "@/types/canteen";
+
+const TEST_MENU: MenuItem[] = [
+  {
+    id: "m-chai",
+    name: "Masala Chai",
+    description: "Hot chai",
+    category: "Beverages",
+    pricePaise: 2000,
+    prepTimeMins: 1,
+    isQuickGrab: true,
+    dietaryTag: "veg",
+    isAvailable: true,
+    dailyStock: 10,
+  },
+  {
+    id: "m-roll",
+    name: "Chicken Roll",
+    description: "Grilled roll",
+    category: "Snacks & Rolls",
+    pricePaise: 9500,
+    prepTimeMins: 8,
+    isQuickGrab: false,
+    dietaryTag: "non_veg",
+    isAvailable: true,
+    dailyStock: 5,
+  },
+];
+
+const TEST_SLOTS: PickupSlot[] = [
+  {
+    id: "s-1",
+    label: "12:30 – 12:45",
+    breakName: "Lunch Wave 1",
+    startTime: "12:30",
+    endTime: "12:45",
+    maxOrders: 2,
+    reservedCount: 1,
+    isActive: true,
+  },
+  {
+    id: "s-2",
+    label: "12:45 – 13:00",
+    breakName: "Lunch Wave 2",
+    startTime: "12:45",
+    endTime: "13:00",
+    maxOrders: 5,
+    reservedCount: 0,
+    isActive: true,
+  },
+];
+
+describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
+  it("formats integer paise prices cleanly", () => {
+    expect(formatPricePaise(2000)).toBe("₹20");
+    expect(formatPricePaise(9550)).toBe("₹95.50");
+  });
+
+  it("enforces atomic slot capacity and suggests the next open slot when full", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // Fills slot s-1 from 1/2 to 2/2
+    const first = store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU01",
+      slotId: "s-1",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 2 }],
+    });
+
+    expect(first.totalPaise).toBe(4000);
+    expect(first.isExpress).toBe(true);
+    expect(first.tokenCode.startsWith("Q-")).toBe(true);
+
+    // Second order into now-full s-1 must fail without deducting stock
+    expect(() =>
+      store.createOrder({
+        studentName: "Riya",
+        studentId: "TIU02",
+        slotId: "s-1",
+        paymentMethod: "campus_wallet",
+        items: [{ menuItemId: "m-roll", quantity: 1 }],
+      })
+    ).toThrow(SlotFullError);
+
+    try {
+      store.createOrder({
+        studentName: "Riya",
+        studentId: "TIU02",
+        slotId: "s-1",
+        paymentMethod: "campus_wallet",
+        items: [{ menuItemId: "m-roll", quantity: 1 }],
+      });
+    } catch (err) {
+      expect(err).toBeInstanceOf(SlotFullError);
+      expect((err as SlotFullError).nextSlot?.id).toBe("s-2");
+    }
+
+    const overview = store.getOverview();
+    const roll = overview.menu.find((m) => m.id === "m-roll");
+    expect(roll?.dailyStock).toBe(5); // untouched after rejected order
+  });
+
+  it("deduplicates double-tap submissions using idempotencyKey", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    const o1 = store.createOrder({
+      studentName: "Sneha",
+      studentId: "TIU03",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-roll", quantity: 2 }],
+      idempotencyKey: "double-tap-123",
+    });
+
+    const o2 = store.createOrder({
+      studentName: "Sneha",
+      studentId: "TIU03",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-roll", quantity: 2 }],
+      idempotencyKey: "double-tap-123",
+    });
+
+    expect(o2.id).toBe(o1.id);
+    const overview = store.getOverview();
+    expect(overview.slots.find((s) => s.id === "s-2")?.reservedCount).toBe(1);
+    expect(overview.menu.find((m) => m.id === "m-roll")?.dailyStock).toBe(3);
+  });
+
+  it("rejects orders for sold-out items", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    store.toggleMenuAvailability("m-chai", { isAvailable: false });
+
+    expect(() =>
+      store.createOrder({
+        studentName: "Kabir",
+        studentId: "TIU04",
+        slotId: "s-2",
+        paymentMethod: "counter_pay",
+        items: [{ menuItemId: "m-chai", quantity: 1 }],
+      })
+    ).toThrow(ValidationRuleError);
+  });
+
+  it("computes batch prep summary and crowd metrics accurately", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU01",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [
+        { menuItemId: "m-roll", quantity: 2 },
+        { menuItemId: "m-chai", quantity: 1 },
+      ],
+    });
+    store.createOrder({
+      studentName: "Riya",
+      studentId: "TIU02",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-roll", quantity: 1 }],
+    });
+
+    const overview = store.getOverview();
+    const batch = computeBatchPrepSummary(overview.slots, overview.orders);
+    expect(batch).toHaveLength(1);
+    expect(batch[0].slotId).toBe("s-2");
+    expect(batch[0].pendingOrdersCount).toBe(2);
+    expect(batch[0].items[0]).toMatchObject({
+      menuItemId: "m-roll",
+      totalQuantity: 3,
+    });
+
+    const crowd = computeCrowdStatus(overview.slots, overview.orders);
+    expect(crowd.activeQueueCount).toBe(2);
+    expect(crowd.availableSlotsCount).toBe(2);
+  });
+});

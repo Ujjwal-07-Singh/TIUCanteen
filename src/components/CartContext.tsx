@@ -1,0 +1,258 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { MenuItem, Order } from "@/types/canteen";
+
+export interface CartEntry {
+  menuItemId: string;
+  name: string;
+  pricePaise: number;
+  isQuickGrab: boolean;
+  quantity: number;
+}
+
+interface StoredStateV1 {
+  version: 1;
+  cart: CartEntry[];
+  selectedSlotId: string;
+  studentName: string;
+  studentId: string;
+  recentOrders: Order[];
+}
+
+const STORAGE_KEY = "tiucanteen:state:v1";
+
+const DEFAULT_STATE: StoredStateV1 = {
+  version: 1,
+  cart: [],
+  selectedSlotId: "slot-1245",
+  studentName: "",
+  studentId: "",
+  recentOrders: [],
+};
+
+interface CartContextValue {
+  cart: CartEntry[];
+  totalItems: number;
+  totalPaise: number;
+  isAllQuickGrab: boolean;
+  selectedSlotId: string;
+  studentName: string;
+  studentId: string;
+  recentOrders: Order[];
+  addItem: (item: MenuItem) => void;
+  decrementItem: (menuItemId: string) => void;
+  setQuantity: (menuItemId: string, quantity: number) => void;
+  replaceCartWithOrder: (order: Order, menu: MenuItem[]) => void;
+  clearCart: () => void;
+  setSelectedSlotId: (slotId: string) => void;
+  setStudentProfile: (name: string, id: string) => void;
+  savePlacedOrder: (order: Order) => void;
+  getSavedOrder: (id: string) => Order | null;
+}
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<StoredStateV1>(DEFAULT_STATE);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<StoredStateV1>;
+        if (parsed && parsed.version === 1) {
+          setState({
+            version: 1,
+            cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+            selectedSlotId:
+              typeof parsed.selectedSlotId === "string"
+                ? parsed.selectedSlotId
+                : DEFAULT_STATE.selectedSlotId,
+            studentName:
+              typeof parsed.studentName === "string" ? parsed.studentName : "",
+            studentId:
+              typeof parsed.studentId === "string" ? parsed.studentId : "",
+            recentOrders: Array.isArray(parsed.recentOrders)
+              ? parsed.recentOrders
+              : [],
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed storage
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [state, hydrated]);
+
+  const addItem = useCallback((item: MenuItem) => {
+    if (!item.isAvailable || item.dailyStock <= 0) return;
+    setState((prev) => {
+      const existing = prev.cart.find((c) => c.menuItemId === item.id);
+      if (existing) {
+        if (existing.quantity >= item.dailyStock) return prev;
+        return {
+          ...prev,
+          cart: prev.cart.map((c) =>
+            c.menuItemId === item.id ? { ...c, quantity: c.quantity + 1 } : c
+          ),
+        };
+      }
+      return {
+        ...prev,
+        cart: [
+          ...prev.cart,
+          {
+            menuItemId: item.id,
+            name: item.name,
+            pricePaise: item.pricePaise,
+            isQuickGrab: item.isQuickGrab,
+            quantity: 1,
+          },
+        ],
+      };
+    });
+  }, []);
+
+  const decrementItem = useCallback((menuItemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart
+        .map((c) =>
+          c.menuItemId === menuItemId ? { ...c, quantity: c.quantity - 1 } : c
+        )
+        .filter((c) => c.quantity > 0),
+    }));
+  }, []);
+
+  const setQuantity = useCallback((menuItemId: string, quantity: number) => {
+    setState((prev) => ({
+      ...prev,
+      cart:
+        quantity <= 0
+          ? prev.cart.filter((c) => c.menuItemId !== menuItemId)
+          : prev.cart.map((c) =>
+              c.menuItemId === menuItemId ? { ...c, quantity } : c
+            ),
+    }));
+  }, []);
+
+  const replaceCartWithOrder = useCallback((order: Order, menu: MenuItem[]) => {
+    const byId = new Map(menu.map((m) => [m.id, m]));
+    const nextCart: CartEntry[] = [];
+    for (const item of order.items) {
+      const live = byId.get(item.menuItemId);
+      if (live && live.isAvailable && live.dailyStock > 0) {
+        nextCart.push({
+          menuItemId: live.id,
+          name: live.name,
+          pricePaise: live.pricePaise,
+          isQuickGrab: live.isQuickGrab,
+          quantity: Math.min(item.quantity, live.dailyStock),
+        });
+      }
+    }
+    setState((prev) => ({
+      ...prev,
+      cart: nextCart,
+    }));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setState((prev) => ({ ...prev, cart: [] }));
+  }, []);
+
+  const setSelectedSlotId = useCallback((slotId: string) => {
+    setState((prev) => ({ ...prev, selectedSlotId: slotId }));
+  }, []);
+
+  const setStudentProfile = useCallback((studentName: string, studentId: string) => {
+    setState((prev) => ({ ...prev, studentName, studentId }));
+  }, []);
+
+  const savePlacedOrder = useCallback((order: Order) => {
+    setState((prev) => {
+      const filtered = prev.recentOrders.filter((o) => o.id !== order.id);
+      return {
+        ...prev,
+        studentName: order.studentName,
+        studentId: order.studentId,
+        recentOrders: [order, ...filtered].slice(0, 8),
+      };
+    });
+  }, []);
+
+  const getSavedOrder = useCallback(
+    (id: string) => state.recentOrders.find((o) => o.id === id) ?? null,
+    [state.recentOrders]
+  );
+
+  const value = useMemo<CartContextValue>(() => {
+    const totalItems = state.cart.reduce((sum, c) => sum + c.quantity, 0);
+    const totalPaise = state.cart.reduce(
+      (sum, c) => sum + c.pricePaise * c.quantity,
+      0
+    );
+    const isAllQuickGrab =
+      state.cart.length > 0 && state.cart.every((c) => c.isQuickGrab);
+
+    return {
+      cart: state.cart,
+      totalItems,
+      totalPaise,
+      isAllQuickGrab,
+      selectedSlotId: state.selectedSlotId,
+      studentName: state.studentName,
+      studentId: state.studentId,
+      recentOrders: state.recentOrders,
+      addItem,
+      decrementItem,
+      setQuantity,
+      replaceCartWithOrder,
+      clearCart,
+      setSelectedSlotId,
+      setStudentProfile,
+      savePlacedOrder,
+      getSavedOrder,
+    };
+  }, [
+    state,
+    addItem,
+    decrementItem,
+    setQuantity,
+    replaceCartWithOrder,
+    clearCart,
+    setSelectedSlotId,
+    setStudentProfile,
+    savePlacedOrder,
+    getSavedOrder,
+  ]);
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+  return ctx;
+}

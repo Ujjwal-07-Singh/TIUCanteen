@@ -1,0 +1,226 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Monitor,
+  Sparkles,
+  Utensils,
+} from "lucide-react";
+import { useCart } from "@/components/CartContext";
+import { TokenBadge } from "@/components/TokenBadge";
+import { formatPricePaise } from "@/lib/pricing";
+import type { Order, OrderStatus } from "@/types/canteen";
+
+const STEPS: Array<{ status: OrderStatus; label: string }> = [
+  { status: "pending", label: "Slot Reserved" },
+  { status: "preparing", label: "Preparing" },
+  { status: "ready", label: "Ready for Pickup" },
+  { status: "picked_up", label: "Picked Up" },
+];
+
+export default function OrderTrackerPage() {
+  const params = useParams<{ id: string }>();
+  const orderId = params.id;
+  const { getSavedOrder, savePlacedOrder } = useCart();
+
+  const [order, setOrder] = useState<Order | null>(() => getSavedOrder(orderId));
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function fetchOrder() {
+      try {
+        const res = await fetch(`/api/orders/${orderId}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const payload = (await res.json()) as { order: Order };
+          if (active) {
+            setOrder(payload.order);
+            savePlacedOrder(payload.order);
+          }
+        }
+      } catch {
+        // Keep locally cached order on flaky network
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void fetchOrder();
+    const timer = setInterval(() => {
+      void fetchOrder();
+    }, 5000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [orderId, savePlacedOrder]);
+
+  if (loading && !order) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+        Loading your digital pickup token...
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <h1 className="text-lg font-bold text-slate-900">
+          Pickup pass not found
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          This order may have expired or belongs to another session.
+        </p>
+        <Link
+          href="/"
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-tiu-navy px-4 text-sm font-bold text-white"
+        >
+          Back to Menu
+        </Link>
+      </div>
+    );
+  }
+
+  const currentStepIdx = STEPS.findIndex((s) => s.status === order.status);
+  const isReady = order.status === "ready";
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Order More
+        </Link>
+        <Link
+          href="/display"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+        >
+          <Monitor className="h-3.5 w-3.5" />
+          Open Kiosk Display
+        </Link>
+      </div>
+
+      {/* Live Status Banner */}
+      <div
+        aria-live="polite"
+        className={`rounded-2xl border p-4 ${
+          isReady
+            ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+            : order.status === "preparing"
+              ? "border-amber-300 bg-amber-50 text-amber-950"
+              : "border-sky-200 bg-sky-50 text-sky-950"
+        }`}
+      >
+        <div className="flex items-center gap-2.5 text-sm font-extrabold sm:text-base">
+          {isReady ? (
+            <Sparkles className="h-5 w-5 text-emerald-600" />
+          ) : (
+            <Utensils className="h-5 w-5 text-amber-600" />
+          )}
+          <span>
+            {isReady
+              ? `Token ${order.tokenCode} is READY FOR PICKUP at the ${order.isExpress ? "Express" : "Main"} Counter!`
+              : order.status === "preparing"
+                ? "Kitchen is preparing your order now."
+                : order.status === "picked_up"
+                  ? "Order picked up. Enjoy your break!"
+                  : `Confirmed for break slot ${order.slotLabel}. Wait away from the counter until ready.`}
+          </span>
+        </div>
+      </div>
+
+      <TokenBadge tokenCode={order.tokenCode} isExpress={order.isExpress} />
+
+      {/* Progress Stepper */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-3 flex items-center justify-between text-xs font-bold text-slate-600">
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4 text-tiu-blue" />
+            Pickup Window: {order.slotLabel}
+          </span>
+          <span>Est. Prep: ~{order.estimatedWaitMins} min</span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2">
+          {STEPS.map((step, idx) => {
+            const reached = currentStepIdx >= idx;
+            return (
+              <div key={step.status} className="flex flex-col items-center">
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
+                    reached
+                      ? step.status === "ready"
+                        ? "bg-emerald-600 text-white"
+                        : "bg-tiu-navy text-white"
+                      : "bg-slate-200 text-slate-500"
+                  }`}
+                >
+                  {reached ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
+                </div>
+                <span
+                  className={`mt-1.5 text-center text-[11px] font-bold ${
+                    reached ? "text-slate-900" : "text-slate-400"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Receipt */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <div className="text-sm font-extrabold text-slate-900">
+              {order.studentName}
+            </div>
+            <div className="text-xs font-semibold text-slate-500">
+              ID: {order.studentId}
+            </div>
+          </div>
+          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold capitalize text-slate-700">
+            {order.paymentMethod.replace("_", " ")}
+          </span>
+        </div>
+
+        <div className="divide-y divide-slate-100 py-2">
+          {order.items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center justify-between py-2 text-sm"
+            >
+              <span>
+                <strong className="text-slate-900">{item.quantity}×</strong>{" "}
+                {item.name}
+              </span>
+              <span className="font-bold text-slate-900">
+                {formatPricePaise(item.unitPricePaise * item.quantity)}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-slate-900">
+          <span>Total Paid</span>
+          <span>{formatPricePaise(order.totalPaise)}</span>
+        </div>
+      </section>
+    </div>
+  );
+}

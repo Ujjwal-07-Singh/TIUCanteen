@@ -1,0 +1,105 @@
+export type UserRole = "student" | "staff" | "admin";
+
+export type DietaryTag = "veg" | "non_veg" | "vegan";
+
+export type MenuCategory =
+  | "Quick-Grab"
+  | "Snacks & Rolls"
+  | "Meals & Bowls"
+  | "Beverages";
+
+export type OrderStatus =
+  | "pending"
+  | "preparing"
+  | "ready"
+  | "picked_up"
+  | "cancelled";
+
+export type PaymentMethod = "campus_wallet" | "upi" | "counter_pay";
+
+export type CrowdLevel = "Quiet" | "Moderate" | "Busy" | "Peak Rush";
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  description: string;
+  category: MenuCategory;
+  /** Price stored as integer paise (100 paise = ₹1). */
+  pricePaise: number;
+  prepTimeMins: number;
+  isQuickGrab: boolean;
+  dietaryTag: DietaryTag;
+  isAvailable: boolean;
+  dailyStock: number;
+  popular?: boolean;
+}
+
+export interface PickupSlot {
+  id: string;
+  label: string;
+  breakName: string;
+  startTime: string;
+  endTime: string;
+  maxOrders: number;
+  reservedCount: number;
+  isActive: boolean;
+}
+
+export interface OrderItem {
+  id: string;
+  menuItemId: string;
+  name: string;
+  quantity: number;
+  unitPricePaise: number;
+  isQuickGrab: boolean;
+}
+
+export interface Order {
+  id: string;
+  tokenCode: string;
+  studentName: string;
+  studentId: string;
+  slotId: string;
+  slotLabel: string;
+  status: OrderStatus;
+  isExpress: boolean;
+  paymentMethod: PaymentMethod;
+  totalPaise: number;
+  estimatedWaitMins: number;
+  items: OrderItem[];
+  idempotencyKey?: string;
+  createdAt: string;
+  readyAt?: string;
+}
+
+export interface CrowdSummary {
+  level: CrowdLevel;
+  utilizationPercent: number;
+  estimatedWaitMins: number;
+  activeQueueCount: number;
+  availableSlotsCount: number;
+  nextRecommendedSlot: PickupSlot | null;
+}
+
+export interface BatchPrepItem {
+  menuItemId: string;
+  name: string;
+  totalQuantity: number;
+  isQuickGrab: boolean;
+}
+
+export interface SlotBatchPrep {
+  slotId: string;
+  slotLabel: string;
+  breakName: string;
+  pendingOrdersCount: number;
+  items: BatchPrepItem[];
+}
+
+export interface CanteenOverview {
+  menu: MenuItem[];
+  slots: PickupSlot[];
+  crowd: CrowdSummary;
+  orders: Order[];
+  updatedAt: string;
+}

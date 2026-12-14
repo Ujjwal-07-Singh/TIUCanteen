@@ -1,0 +1,331 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  ChefHat,
+  CheckCircle2,
+  Clock,
+  Flame,
+  PackageCheck,
+  Zap,
+} from "lucide-react";
+import { computeBatchPrepSummary } from "@/lib/crowd";
+import { formatPricePaise } from "@/lib/pricing";
+import { useCanteenStream } from "@/lib/useCanteenStream";
+import type { OrderStatus } from "@/types/canteen";
+
+const NEXT_STATUS: Partial<
+  Record<OrderStatus, { next: OrderStatus; label: string; style: string }>
+> = {
+  pending: {
+    next: "preparing",
+    label: "Start Preparing",
+    style: "bg-amber-500 text-slate-950 hover:bg-amber-400",
+  },
+  preparing: {
+    next: "ready",
+    label: "Mark Ready",
+    style: "bg-emerald-600 text-white hover:bg-emerald-500",
+  },
+  ready: {
+    next: "picked_up",
+    label: "Picked Up",
+    style: "bg-tiu-navy text-white hover:bg-tiu-blue",
+  },
+};
+
+export default function KitchenDashboardPage() {
+  const { data, loading, refresh } = useCanteenStream();
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const slots = useMemo(() => data?.slots ?? [], [data?.slots]);
+  const orders = useMemo(() => data?.orders ?? [], [data?.orders]);
+  const menu = useMemo(() => data?.menu ?? [], [data?.menu]);
+
+  const batchSummary = useMemo(
+    () => computeBatchPrepSummary(slots, orders),
+    [slots, orders]
+  );
+
+  const activeOrdersBySlot = useMemo(() => {
+    const slotMap = new Map(slots.map((s) => [s.id, s]));
+    const groups = new Map<
+      string,
+      { label: string; breakName: string; orders: typeof orders }
+    >();
+
+    for (const order of orders) {
+      if (order.status === "picked_up" || order.status === "cancelled") {
+        continue;
+      }
+      const existing = groups.get(order.slotId);
+      if (existing) {
+        existing.orders.push(order);
+      } else {
+        const slot = slotMap.get(order.slotId);
+        groups.set(order.slotId, {
+          label: slot?.label ?? order.slotLabel,
+          breakName: slot?.breakName ?? "Break Slot",
+          orders: [order],
+        });
+      }
+    }
+    return Array.from(groups.entries());
+  }, [slots, orders]);
+
+  async function transitionOrder(orderId: string, status: OrderStatus) {
+    setBusyId(orderId);
+    try {
+      await fetch(`/api/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      await refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleStock(menuItemId: string, currentlyAvailable: boolean) {
+    setBusyId(menuItemId);
+    try {
+      await fetch(`/api/menu/${menuItemId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isAvailable: !currentlyAvailable }),
+      });
+      await refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tiu-navy p-5 text-white shadow-sm">
+        <div className="flex items-center gap-3">
+          <ChefHat className="h-7 w-7 text-tiu-saffron" />
+          <div>
+            <h1 className="text-xl font-extrabold sm:text-2xl">
+              Kitchen Batch Prep &amp; Slot Queue
+            </h1>
+            <p className="text-xs text-slate-300 sm:text-sm">
+              Cook items in batches per upcoming break bell and toggle sold-out
+              items in one tap.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {loading && !data ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          Loading kitchen queue...
+        </div>
+      ) : (
+        <>
+          {/* Batch Prep Summary */}
+          <section className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Flame className="h-5 w-5 text-amber-600" />
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Batch Prep Summary by Break Slot
+              </h2>
+            </div>
+
+            {batchSummary.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+                All upcoming slots are caught up.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {batchSummary.map((batch) => (
+                  <div
+                    key={batch.slotId}
+                    className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-sm font-extrabold text-slate-900">
+                          {batch.slotLabel}
+                        </div>
+                        <div className="text-xs font-medium text-slate-600">
+                          {batch.breakName}
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-950">
+                        {batch.pendingOrdersCount} active orders
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {batch.items.map((item) => (
+                        <span
+                          key={item.menuItemId}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                        >
+                          <span className="rounded bg-tiu-navy px-1.5 py-0.5 text-white">
+                            {item.totalQuantity}×
+                          </span>
+                          <span>{item.name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Slot-Grouped Order Queue */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-tiu-blue" />
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Active Orders Grouped by Pickup Slot
+              </h2>
+            </div>
+
+            {activeOrdersBySlot.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+                No pending, preparing, or ready orders right now.
+              </div>
+            ) : (
+              activeOrdersBySlot.map(([slotId, group]) => (
+                <div
+                  key={slotId}
+                  className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div className="font-extrabold text-slate-900">
+                      {group.label}{" "}
+                      <span className="text-xs font-medium text-slate-500">
+                        • {group.breakName}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold text-slate-500">
+                      {group.orders.length} orders
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                    {group.orders.map((order) => {
+                      const action = NEXT_STATUS[order.status];
+                      return (
+                        <div
+                          key={order.id}
+                          className={`flex flex-col justify-between rounded-xl border p-3.5 ${
+                            order.status === "ready"
+                              ? "border-emerald-300 bg-emerald-50/50"
+                              : order.status === "preparing"
+                                ? "border-amber-300 bg-amber-50/40"
+                                : "border-slate-200 bg-slate-50/50"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-lg bg-tiu-navy px-2.5 py-1 text-sm font-black text-white">
+                                  {order.tokenCode}
+                                </span>
+                                {order.isExpress && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                                    <Zap className="h-3 w-3" />
+                                    Express
+                                  </span>
+                                )}
+                              </div>
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase text-slate-700 ring-1 ring-slate-200">
+                                {order.status}
+                              </span>
+                            </div>
+
+                            <div className="mt-2 text-xs font-bold text-slate-800">
+                              {order.studentName} ({order.studentId})
+                            </div>
+
+                            <ul className="mt-2 space-y-1 text-xs text-slate-700">
+                              {order.items.map((i) => (
+                                <li key={i.id}>
+                                  <strong>{i.quantity}×</strong> {i.name}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {action && (
+                            <button
+                              type="button"
+                              disabled={busyId === order.id}
+                              onClick={() =>
+                                transitionOrder(order.id, action.next)
+                              }
+                              className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition disabled:opacity-60 ${action.style}`}
+                            >
+                              {order.status === "ready" ? (
+                                <PackageCheck className="h-4 w-4" />
+                              ) : (
+                                <CheckCircle2 className="h-4 w-4" />
+                              )}
+                              {action.label}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+
+          {/* Instant Stock / Sold Out Toggles */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Instant Item Availability &amp; Sold-Out Toggles
+            </h2>
+            <p className="mb-4 text-xs text-slate-600">
+              Mark an item Sold Out immediately so students stop ordering it
+              during peak rush.
+            </p>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {menu.map((item) => {
+                const available = item.isAvailable && item.dailyStock > 0;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold text-slate-900">
+                        {item.name}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {formatPricePaise(item.pricePaise)} •{" "}
+                        {available ? `${item.dailyStock} left` : "Sold Out"}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => toggleStock(item.id, available)}
+                      className={`min-h-[40px] shrink-0 rounded-xl px-3 text-xs font-extrabold transition ${
+                        available
+                          ? "bg-emerald-100 text-emerald-900 hover:bg-rose-100 hover:text-rose-900"
+                          : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
+                      }`}
+                    >
+                      {available ? "In Stock" : "Sold Out"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
