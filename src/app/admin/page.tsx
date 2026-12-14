@@ -9,6 +9,7 @@ import type { DietaryTag, MenuCategory } from "@/types/canteen";
 export default function AdminPage() {
   const { data, refresh } = useCanteenStream();
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
+  const [slotError, setSlotError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -34,13 +35,21 @@ export default function AdminPage() {
     patch: { maxOrders?: number; isActive?: boolean }
   ) {
     setBusySlotId(slotId);
+    setSlotError(null);
     try {
-      await fetch(`/api/slots/${slotId}`, {
+      const res = await fetch(`/api/slots/${slotId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setSlotError(err.error ?? "Failed to update break slot.");
+        return;
+      }
       await refresh();
+    } catch {
+      setSlotError("Network error while updating break slot.");
     } finally {
       setBusySlotId(null);
     }
@@ -134,6 +143,15 @@ export default function AdminPage() {
             Break-Time Slot Capacity Limits
           </h2>
         </div>
+
+        {slotError && (
+          <div
+            role="alert"
+            className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900"
+          >
+            {slotError}
+          </div>
+        )}
 
         <div className="space-y-2.5">
           {slots.map((slot) => (

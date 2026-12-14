@@ -37,6 +37,7 @@ const NEXT_STATUS: Partial<
 export default function KitchenDashboardPage() {
   const { data, loading, refresh } = useCanteenStream();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const slots = useMemo(() => data?.slots ?? [], [data?.slots]);
   const orders = useMemo(() => data?.orders ?? [], [data?.orders]);
@@ -75,13 +76,21 @@ export default function KitchenDashboardPage() {
 
   async function transitionOrder(orderId: string, status: OrderStatus) {
     setBusyId(orderId);
+    setActionError(null);
     try {
-      await fetch(`/api/orders/${orderId}`, {
+      const res = await fetch(`/api/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setActionError(err.error ?? "Failed to update order status.");
+        return;
+      }
       await refresh();
+    } catch {
+      setActionError("Network error while updating order status.");
     } finally {
       setBusyId(null);
     }
@@ -89,13 +98,21 @@ export default function KitchenDashboardPage() {
 
   async function toggleStock(menuItemId: string, currentlyAvailable: boolean) {
     setBusyId(menuItemId);
+    setActionError(null);
     try {
-      await fetch(`/api/menu/${menuItemId}`, {
+      const res = await fetch(`/api/menu/${menuItemId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isAvailable: !currentlyAvailable }),
       });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setActionError(err.error ?? "Failed to update item availability.");
+        return;
+      }
       await refresh();
+    } catch {
+      setActionError("Network error while updating item availability.");
     } finally {
       setBusyId(null);
     }
@@ -117,6 +134,15 @@ export default function KitchenDashboardPage() {
           </div>
         </div>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-900"
+        >
+          {actionError}
+        </div>
+      )}
 
       {loading && !data ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">

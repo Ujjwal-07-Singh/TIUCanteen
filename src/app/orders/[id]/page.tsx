@@ -32,6 +32,13 @@ export default function OrderTrackerPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const cached = getSavedOrder(orderId);
+    if (cached) {
+      setOrder((prev) => prev ?? cached);
+    }
+  }, [orderId, getSavedOrder]);
+
+  useEffect(() => {
     let active = true;
 
     async function fetchOrder() {

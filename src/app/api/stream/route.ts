@@ -9,35 +9,54 @@ export async function GET(request: Request) {
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
-      const send = (payload: CanteenOverview) => {
-        const chunk = `event: overview\ndata: ${JSON.stringify(payload)}\n\n`;
-        controller.enqueue(encoder.encode(chunk));
-      };
+      let closed = false;
+      let unsubscribe = () => {};
+      let heartbeat: ReturnType<typeof setInterval> | null = null;
 
-      // Send initial snapshot immediately
-      send(store.getOverview());
-
-      const unsubscribe = store.subscribe((overview) => {
-        send(overview);
-      });
-
-      const heartbeat = setInterval(() => {
-        try {
-          controller.enqueue(encoder.encode(": keep-alive\n\n"));
-        } catch {
+      const cleanup = () => {
+        if (closed) return;
+        closed = true;
+        if (heartbeat) {
           clearInterval(heartbeat);
+          heartbeat = null;
         }
-      }, 20_000);
-
-      request.signal.addEventListener("abort", () => {
-        clearInterval(heartbeat);
         unsubscribe();
         try {
           controller.close();
         } catch {
           // Stream already closed
         }
-      });
+      };
+
+      const send = (payload: CanteenOverview) => {
+        if (closed) return;
+        try {
+          const chunk = `event: overview\ndata: ${JSON.stringify(payload)}\n\n`;
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          cleanup();
+        }
+      };
+
+      // Send initial snapshot immediately
+      send(store.getOverview());
+
+      if (!closed) {
+        unsubscribe = store.subscribe((overview) => {
+          send(overview);
+        });
+
+        heartbeat = setInterval(() => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(": keep-alive\n\n"));
+          } catch {
+            cleanup();
+          }
+        }, 20_000);
+
+        request.signal.addEventListener("abort", cleanup);
+      }
     },
   });
 

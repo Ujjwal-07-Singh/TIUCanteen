@@ -63,6 +63,50 @@ export default function CartPage() {
     [data?.menu]
   );
 
+  const selectedSlot = useMemo(
+    () => (data?.slots ?? []).find((s) => s.id === selectedSlotId) ?? null,
+    [data?.slots, selectedSlotId]
+  );
+
+  const hasValidSlot =
+    !data?.slots ||
+    Boolean(
+      selectedSlot &&
+        selectedSlot.isActive &&
+        selectedSlot.reservedCount < selectedSlot.maxOrders
+    );
+
+  const hasUnavailableItem = useMemo(() => {
+    if (!data?.menu) return false;
+    return cart.some((entry) => {
+      const live = menuById.get(entry.menuItemId);
+      return !live || !live.isAvailable || live.dailyStock < entry.quantity;
+    });
+  }, [cart, data?.menu, menuById]);
+
+  const liveTotalPaise = useMemo(() => {
+    if (!data?.menu) return totalPaise;
+    return cart.reduce((sum, entry) => {
+      const unit = menuById.get(entry.menuItemId)?.pricePaise ?? entry.pricePaise;
+      return sum + unit * entry.quantity;
+    }, 0);
+  }, [cart, data?.menu, menuById, totalPaise]);
+
+  // Generate a fresh idempotency key whenever the cart contents or slot change
+  const cartSignature = useMemo(
+    () =>
+      `${selectedSlotId}|${cart.map((c) => `${c.menuItemId}:${c.quantity}`).join(",")}`,
+    [cart, selectedSlotId]
+  );
+
+  useEffect(() => {
+    setIdempotencyKey(
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `key-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    );
+  }, [cartSignature]);
+
   // Auto-select first open slot if selected slot becomes full
   useEffect(() => {
     if (!data?.slots) return;
@@ -203,6 +247,17 @@ export default function CartPage() {
                   const liveItem = menuById.get(entry.menuItemId);
                   const unitPrice = liveItem?.pricePaise ?? entry.pricePaise;
                   const lineTotal = unitPrice * entry.quantity;
+                  const itemUnavailable =
+                    Boolean(data?.menu) &&
+                    (!liveItem || !liveItem.isAvailable || liveItem.dailyStock <= 0);
+                  const overStock =
+                    Boolean(liveItem) &&
+                    liveItem!.isAvailable &&
+                    entry.quantity > liveItem!.dailyStock;
+                  const atMaxStock =
+                    !liveItem ||
+                    !liveItem.isAvailable ||
+                    entry.quantity >= liveItem.dailyStock;
                   return (
                     <div
                       key={entry.menuItemId}
@@ -216,6 +271,16 @@ export default function CartPage() {
                           {entry.isQuickGrab && (
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
                               Quick-Grab
+                            </span>
+                          )}
+                          {itemUnavailable && (
+                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                              Sold Out
+                            </span>
+                          )}
+                          {overStock && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                              Only {liveItem?.dailyStock} left
                             </span>
                           )}
                         </div>
@@ -240,10 +305,11 @@ export default function CartPage() {
                           <button
                             type="button"
                             aria-label={`Increase ${entry.name}`}
+                            disabled={atMaxStock}
                             onClick={() => {
                               if (liveItem) addItem(liveItem);
                             }}
-                            className="flex h-[40px] w-[36px] items-center justify-center text-slate-700 hover:bg-slate-200/70"
+                            className="flex h-[40px] w-[36px] items-center justify-center text-slate-700 hover:bg-slate-200/70 disabled:opacity-40"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -365,7 +431,7 @@ export default function CartPage() {
               <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm">
                 <div className="flex justify-between text-slate-600">
                   <span>Items Total</span>
-                  <span>{formatPricePaise(totalPaise)}</span>
+                  <span>{formatPricePaise(liveTotalPaise)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Queue Handling Fee</span>
@@ -373,9 +439,17 @@ export default function CartPage() {
                 </div>
                 <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold text-slate-900">
                   <span>Total Payable</span>
-                  <span>{formatPricePaise(totalPaise)}</span>
+                  <span>{formatPricePaise(liveTotalPaise)}</span>
                 </div>
               </div>
+
+              {(!hasValidSlot || hasUnavailableItem) && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                  {!hasValidSlot
+                    ? "All break slots are currently full or paused. Please wait for the next slot to open."
+                    : "One or more items in your tray are sold out or exceed remaining stock. Adjust quantities to continue."}
+                </div>
+              )}
 
               {errorMessage && (
                 <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
@@ -401,12 +475,12 @@ export default function CartPage() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !hasValidSlot || hasUnavailableItem}
                 className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-tiu-saffron px-4 text-sm font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 disabled:opacity-60"
               >
                 {submitting
                   ? "Reserving Slot & Token..."
-                  : `Confirm Pre-Order • ${formatPricePaise(totalPaise)}`}
+                  : `Confirm Pre-Order • ${formatPricePaise(liveTotalPaise)}`}
               </button>
             </section>
           </div>

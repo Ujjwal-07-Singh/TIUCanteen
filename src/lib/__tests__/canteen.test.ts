@@ -199,4 +199,50 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(crowd.activeQueueCount).toBe(2);
     expect(crowd.availableSlotsCount).toBe(2);
   });
+
+  it("restores stock and slot capacity when cancelling an active order, and blocks cancelling picked-up orders", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    const order = store.createOrder({
+      studentName: "Meera",
+      studentId: "TIU05",
+      slotId: "s-1",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-roll", quantity: 5 }],
+    });
+
+    // All 5 rolls sold out -> auto-unavailable, slot s-1 now 2/2
+    let snapshot = store.getOverview();
+    expect(snapshot.menu.find((m) => m.id === "m-roll")).toMatchObject({
+      dailyStock: 0,
+      isAvailable: false,
+    });
+    expect(snapshot.slots.find((s) => s.id === "s-1")?.reservedCount).toBe(2);
+
+    // Cancel restores both slot capacity and item stock/availability
+    store.updateOrderStatus(order.id, "cancelled");
+    snapshot = store.getOverview();
+    expect(snapshot.menu.find((m) => m.id === "m-roll")).toMatchObject({
+      dailyStock: 5,
+      isAvailable: true,
+    });
+    expect(snapshot.slots.find((s) => s.id === "s-1")?.reservedCount).toBe(1);
+
+    // Picked-up orders cannot be cancelled later
+    const order2 = store.createOrder({
+      studentName: "Arjun",
+      studentId: "TIU06",
+      slotId: "s-2",
+      paymentMethod: "campus_wallet",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+    store.updateOrderStatus(order2.id, "picked_up");
+    expect(() => store.updateOrderStatus(order2.id, "cancelled")).toThrow(
+      ValidationRuleError
+    );
+  });
 });

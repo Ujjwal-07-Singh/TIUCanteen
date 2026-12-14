@@ -219,11 +219,30 @@ export function createCanteenStore(seed?: {
         throw new ValidationRuleError("Order not found.");
       }
 
-      // Release slot reservation if transitioning into cancelled from an active state
-      if (status === "cancelled" && order.status !== "cancelled") {
+      if (order.status === status) {
+        return structuredClone(order);
+      }
+      if (order.status === "picked_up" || order.status === "cancelled") {
+        throw new ValidationRuleError(
+          `Cannot change status of an order that is already ${order.status.replace("_", " ")}.`
+        );
+      }
+
+      // Release slot reservation and restore item stock when cancelling an active order
+      if (status === "cancelled") {
         const slot = slots.find((s) => s.id === order.slotId);
         if (slot && slot.reservedCount > 0) {
           slot.reservedCount -= 1;
+        }
+        const catalogById = new Map(menu.map((m) => [m.id, m]));
+        for (const line of order.items) {
+          const item = catalogById.get(line.menuItemId);
+          if (item) {
+            item.dailyStock += line.quantity;
+            if (item.dailyStock > 0) {
+              item.isAvailable = true;
+            }
+          }
         }
       }
 

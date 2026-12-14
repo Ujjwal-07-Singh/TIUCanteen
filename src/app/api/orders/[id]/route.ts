@@ -49,7 +49,8 @@ export async function PATCH(
     return NextResponse.json({ order });
   } catch (err) {
     if (err instanceof ValidationRuleError) {
-      return NextResponse.json({ error: err.message }, { status: 404 });
+      const status = err.message === "Order not found." ? 404 : 400;
+      return NextResponse.json({ error: err.message }, { status });
     }
     return NextResponse.json(
       { error: "Failed to update order status." },
