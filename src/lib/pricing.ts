@@ -4,7 +4,10 @@ import type { MenuItem } from "@/types/canteen";
  * Format integer paise into Indian Rupee display string (e.g. 4500 -> "₹45", 4550 -> "₹45.50").
  */
 export function formatPricePaise(paise: number): string {
-  const safePaise = Math.max(0, Math.round(paise));
+  if (paise < 0) {
+    throw new Error(`Price cannot be negative: ${paise}`);
+  }
+  const safePaise = Math.round(paise);
   const rupees = Math.floor(safePaise / 100);
   const rem = safePaise % 100;
   if (rem === 0) {

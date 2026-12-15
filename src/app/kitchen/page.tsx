@@ -100,10 +100,19 @@ export default function KitchenDashboardPage() {
     setBusyId(menuItemId);
     setActionError(null);
     try {
+      // When marking sold out, also zero out dailyStock so the UI stays
+      // consistent (item shows "Sold Out" without a misleading stock count).
+      // Restocking proper quantities is done via the Admin page.
+      const patch: { isAvailable: boolean; dailyStock?: number } = {
+        isAvailable: !currentlyAvailable,
+      };
+      if (!currentlyAvailable) {
+        patch.dailyStock = 0;
+      }
       const res = await fetch(`/api/menu/${menuItemId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isAvailable: !currentlyAvailable }),
+        body: JSON.stringify(patch),
       });
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { error?: string };

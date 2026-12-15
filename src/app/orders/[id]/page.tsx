@@ -40,6 +40,7 @@ export default function OrderTrackerPage() {
 
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setInterval> | null = null;
 
     async function fetchOrder() {
       try {
@@ -51,6 +52,10 @@ export default function OrderTrackerPage() {
           if (active) {
             setOrder(payload.order);
             savePlacedOrder(payload.order);
+            // Stop polling once the order reaches a terminal state.
+            if (payload.order.status === "picked_up" || payload.order.status === "cancelled") {
+              if (timer) clearInterval(timer);
+            }
           }
         }
       } catch {
@@ -61,13 +66,13 @@ export default function OrderTrackerPage() {
     }
 
     void fetchOrder();
-    const timer = setInterval(() => {
+    timer = setInterval(() => {
       void fetchOrder();
     }, 5000);
 
     return () => {
       active = false;
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
     };
   }, [orderId, savePlacedOrder]);
 

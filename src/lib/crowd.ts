@@ -91,6 +91,11 @@ export function computeBatchPrepSummary(
     if (order.status !== "pending" && order.status !== "preparing") {
       continue;
     }
+    // Skip orders assigned to inactive/paused slots — they should not block batch prep.
+    const slot = slotMap.get(order.slotId);
+    if (!slot || !slot.isActive) {
+      continue;
+    }
 
     let entry = grouped.get(order.slotId);
     if (!entry) {

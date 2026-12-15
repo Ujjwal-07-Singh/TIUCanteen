@@ -179,11 +179,9 @@ export function createCanteenStore(seed?: {
       tokenCounter += 1;
       const prefix = isExpress ? "Q" : "A";
       const tokenCode = `${prefix}-${tokenCounter}`;
-      const crowd = computeCrowdStatus(slots, orders);
-      const estimatedWaitMins = isExpress
-        ? Math.max(1, Math.min(3, maxPrepMins))
-        : Math.max(maxPrepMins, crowd.estimatedWaitMins);
 
+      // Build the order first so the crowd calculation includes it,
+      // giving the customer an accurate estimated wait time.
       const newOrder: Order = {
         id: `ord-${Date.now()}-${tokenCounter}`,
         tokenCode,
@@ -195,7 +193,7 @@ export function createCanteenStore(seed?: {
         isExpress,
         paymentMethod: input.paymentMethod,
         totalPaise,
-        estimatedWaitMins,
+        estimatedWaitMins: 0, // placeholder, filled below
         items: lines.map((line, idx) => ({
           id: `oi-${tokenCounter}-${idx + 1}`,
           menuItemId: line.menuItem.id,
@@ -207,6 +205,13 @@ export function createCanteenStore(seed?: {
         idempotencyKey: input.idempotencyKey,
         createdAt: new Date().toISOString(),
       };
+
+      // Include the new order in the crowd calc so estimatedWaitMins reflects
+      // the real queue depth after this order is placed.
+      const crowd = computeCrowdStatus(slots, [...orders, newOrder]);
+      newOrder.estimatedWaitMins = isExpress
+        ? Math.max(1, Math.min(3, maxPrepMins))
+        : Math.max(maxPrepMins, crowd.estimatedWaitMins);
 
       orders.unshift(newOrder);
       notify();
@@ -267,11 +272,13 @@ export function createCanteenStore(seed?: {
       }
       if (typeof patch.isAvailable === "boolean") {
         item.isAvailable = patch.isAvailable;
-        if (patch.isAvailable && item.dailyStock === 0) {
-          item.dailyStock = 20;
-        }
       } else if (typeof patch.dailyStock === "number") {
         item.isAvailable = patch.dailyStock > 0;
+      }
+      // Consistency: an item with zero stock can never be available for ordering.
+      // Never fabricate stock — if dailyStock is 0, force isAvailable to false.
+      if (item.dailyStock === 0) {
+        item.isAvailable = false;
       }
       notify();
       return structuredClone(item);
@@ -300,6 +307,11 @@ export function createCanteenStore(seed?: {
         throw new ValidationRuleError("Pickup slot not found.");
       }
       if (typeof patch.maxOrders === "number") {
+        if (patch.maxOrders < slot.reservedCount) {
+          throw new ValidationRuleError(
+            `Cannot set cap ${patch.maxOrders} below current bookings ${slot.reservedCount} for ${slot.label}.`
+          );
+        }
         slot.maxOrders = patch.maxOrders;
       }
       if (typeof patch.isActive === "boolean") {

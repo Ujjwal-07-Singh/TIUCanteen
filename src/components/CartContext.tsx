@@ -49,7 +49,7 @@ interface CartContextValue {
   recentOrders: Order[];
   addItem: (item: MenuItem) => void;
   decrementItem: (menuItemId: string) => void;
-  setQuantity: (menuItemId: string, quantity: number) => void;
+  setQuantity: (menuItemId: string, quantity: number, maxStock?: number) => void;
   replaceCartWithOrder: (order: Order, menu: MenuItem[]) => void;
   clearCart: () => void;
   setSelectedSlotId: (slotId: string) => void;
@@ -143,14 +143,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const setQuantity = useCallback((menuItemId: string, quantity: number) => {
+  const setQuantity = useCallback((menuItemId: string, quantity: number, maxStock?: number) => {
+    // Clamp to the same bounds the server enforces (OrderItemInputSchema:
+    // quantity int 1..20) so client cart state can never exceed what checkout
+    // will accept, and zero/negative removes the line.
+    const serverClamped = Math.min(Math.max(quantity, 0), 20);
+    // Also clamp to available stock when known, so cart never over-reserves.
+    const clamped = maxStock !== undefined ? Math.min(serverClamped, maxStock) : serverClamped;
     setState((prev) => ({
       ...prev,
       cart:
-        quantity <= 0
+        clamped <= 0
           ? prev.cart.filter((c) => c.menuItemId !== menuItemId)
           : prev.cart.map((c) =>
-              c.menuItemId === menuItemId ? { ...c, quantity } : c
+              c.menuItemId === menuItemId ? { ...c, quantity: clamped } : c
             ),
     }));
   }, []);

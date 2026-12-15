@@ -26,28 +26,52 @@ export function useCanteenStream(initialData?: CanteenOverview | null) {
     let closed = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let eventSource: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     if (!initialData) {
       void refresh();
     }
 
     if (typeof EventSource !== "undefined") {
-      eventSource = new EventSource("/api/stream");
-      eventSource.addEventListener("overview", (event) => {
-        if (closed) return;
-        try {
-          const parsed = JSON.parse((event as MessageEvent).data) as CanteenOverview;
-          setData(parsed);
-          setLoading(false);
+      let backoff = 1_000;
+
+      const connect = () => {
+        if (closed || typeof EventSource === "undefined") return;
+        // Close any existing EventSource before opening a new one
+        eventSource?.close();
+        eventSource = new EventSource("/api/stream");
+        eventSource.addEventListener("overview", (event) => {
+          if (closed) return;
+          try {
+            const parsed = JSON.parse((event as MessageEvent).data) as CanteenOverview;
+            setData(parsed);
+            setLoading(false);
+            setConnected(true);
+            backoff = 1_000;
+          } catch {
+            // Ignore malformed event
+          }
+        });
+        eventSource.onopen = () => {
           setConnected(true);
-        } catch {
-          // Ignore malformed event
-        }
-      });
-      eventSource.onerror = () => {
-        if (closed) return;
-        setConnected(false);
+          backoff = 1_000;
+        };
+        eventSource.onerror = () => {
+          if (closed) return;
+          setConnected(false);
+          try {
+            eventSource?.close();
+          } catch {}
+          eventSource = null;
+          // Exponential-backoff reconnect (capped at ~30s) for flaky campus Wi-Fi
+          reconnectTimer = setTimeout(() => {
+            if (!closed) connect();
+          }, backoff);
+          backoff = Math.min(backoff * 2, 30_000);
+        };
       };
+
+      connect();
     }
 
     // Lightweight fallback poll for serverless / flaky network resilience
@@ -59,6 +83,7 @@ export function useCanteenStream(initialData?: CanteenOverview | null) {
 
     return () => {
       closed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       eventSource?.close();
       if (pollTimer) clearInterval(pollTimer);
     };

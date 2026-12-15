@@ -245,4 +245,123 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       ValidationRuleError
     );
   });
+
+  it("toggleMenuAvailability: zero stock forces isAvailable=false (no fabricated stock)", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // Marking available with 0 stock must NOT fabricate stock; isAvailable must be false.
+    store.toggleMenuAvailability("m-chai", { isAvailable: true, dailyStock: 0 });
+    const snapshot = store.getOverview();
+    const chai = snapshot.menu.find((m) => m.id === "m-chai");
+    expect(chai?.dailyStock).toBe(0);
+    expect(chai?.isAvailable).toBe(false);
+
+    // Setting dailyStock to 0 without isAvailable also forces isAvailable=false.
+    store.toggleMenuAvailability("m-roll", { dailyStock: 0 });
+    const snapshot2 = store.getOverview();
+    const roll = snapshot2.menu.find((m) => m.id === "m-roll");
+    expect(roll?.dailyStock).toBe(0);
+    expect(roll?.isAvailable).toBe(false);
+
+    // Restocking with positive stock and isAvailable=true is consistent.
+    store.toggleMenuAvailability("m-chai", { isAvailable: true, dailyStock: 5 });
+    const snapshot3 = store.getOverview();
+    const chai2 = snapshot3.menu.find((m) => m.id === "m-chai");
+    expect(chai2?.dailyStock).toBe(5);
+    expect(chai2?.isAvailable).toBe(true);
+  });
+
+  it("createOrder: estimatedWaitMins accounts for the new order in the queue", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // Place two orders into s-2 (capacity 5, reservedCount 0) to build queue pressure.
+    store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU01",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+    store.createOrder({
+      studentName: "Riya",
+      studentId: "TIU02",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+
+    // Place a third order into s-2; queue depth is now 3.
+    const order = store.createOrder({
+      studentName: "Sneha",
+      studentId: "TIU03",
+      slotId: "s-2",
+      paymentMethod: "campus_wallet",
+      items: [{ menuItemId: "m-roll", quantity: 1 }],
+    });
+
+    // With 3 active orders in the queue, estimatedWaitMins should reflect queue pressure.
+    expect(order.estimatedWaitMins).toBeGreaterThanOrEqual(2);
+  });
+
+  it("updateSlot: rejects maxOrders below current reservedCount", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // s-1 has reservedCount=1, maxOrders=2.
+    expect(() =>
+      store.updateSlot("s-1", { maxOrders: 0 })
+    ).toThrow(ValidationRuleError);
+
+    // Reducing to exactly reservedCount is allowed (not below).
+    store.updateSlot("s-1", { maxOrders: 1 });
+    const snapshot = store.getOverview();
+    expect(snapshot.slots.find((s) => s.id === "s-1")?.maxOrders).toBe(1);
+
+    // Increasing cap is allowed.
+    store.updateSlot("s-1", { maxOrders: 10 });
+    const snapshot2 = store.getOverview();
+    expect(snapshot2.slots.find((s) => s.id === "s-1")?.maxOrders).toBe(10);
+  });
+
+  it("computeBatchPrepSummary: skips orders in inactive/paused slots", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // Place an order in s-1, then pause s-1.
+    store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU01",
+      slotId: "s-1",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-roll", quantity: 1 }],
+    });
+    store.updateSlot("s-1", { isActive: false });
+
+    const overview = store.getOverview();
+    const batch = computeBatchPrepSummary(overview.slots, overview.orders);
+
+    // No active orders should appear because s-1 is paused.
+    expect(batch).toHaveLength(0);
+  });
+
+  it("formatPricePaise: throws on negative values instead of silently clamping", () => {
+    expect(() => formatPricePaise(-100)).toThrow();
+    expect(() => formatPricePaise(-5000)).toThrow();
+    expect(formatPricePaise(0)).toBe("₹0");
+    expect(formatPricePaise(2000)).toBe("₹20");
+  });
 });

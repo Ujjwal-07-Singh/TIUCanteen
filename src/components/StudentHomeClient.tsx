@@ -99,7 +99,7 @@ export function StudentHomeClient({
       }
     }
     return null;
-  }, [recentOrders, overview.orders]);
+  }, [recentOrders, overview]);
 
   return (
     <div className="space-y-6">
