@@ -75,13 +75,13 @@ export async function POST(request: Request) {
 
   const { priceRupees, imageUrl, ...rest } = parsed.data;
   const fallbackByCategory: Record<string, string> = {
-    "Beverages & Mocktails": "/images/menu/cold-coffee.jpg",
-    "Maggi & Combos": "/images/menu/egg-maggi.jpg",
+    "Beverages & Mocktails": "/images/menu/ready-coffee.jpg",
+    "Maggi & Combos": "/images/menu/plain-maggi.jpg",
     "Rolls, Frankies & Pao": "/images/menu/chicken-roll.jpg",
-    "Appetizers & Starters": "/images/menu/samosa-duo.jpg",
+    "Appetizers & Starters": "/images/menu/chilli-chicken-dry.jpg",
     Biryani: "/images/menu/chicken-biryani.jpg",
-    "North Indian & Breads": "/images/menu/veg-thali.jpg",
-    Desserts: "/images/menu/oreo-shake.jpg",
+    "North Indian & Breads": "/images/menu/dal-makhani.jpg",
+    Desserts: "/images/menu/gulab-jamun.jpg",
   };
   const item = getCanteenStore().addMenuItem({
     ...rest,

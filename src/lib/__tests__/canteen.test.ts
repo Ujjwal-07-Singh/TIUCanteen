@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   findCartAvailabilityIssues,
@@ -577,5 +579,18 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       items: [{ menuItemId: "m-roll", quantity: 1 }],
     });
     expect(order.items[0]?.quantity).toBe(1);
+  });
+
+  it("assigns valid dish-specific image files on disk to every menu item and browse category", () => {
+    const publicDir = path.join(process.cwd(), "public");
+    for (const item of INITIAL_MENU) {
+      expect(item.imageUrl).toBeTruthy();
+      const fullPath = path.join(publicDir, item.imageUrl!.replace(/^\//, ""));
+      expect(fs.existsSync(fullPath)).toBe(true);
+    }
+    for (const cat of BROWSE_CATEGORIES) {
+      const fullPath = path.join(publicDir, cat.imageUrl.replace(/^\//, ""));
+      expect(fs.existsSync(fullPath)).toBe(true);
+    }
   });
 });

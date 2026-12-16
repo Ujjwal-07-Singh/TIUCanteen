@@ -39,7 +39,7 @@ export const BROWSE_CATEGORIES: BrowseCategoryMeta[] = [
     id: "chinese",
     label: "Chinese",
     subtitle: "Noodles, Rice & Chilli",
-    imageUrl: "/images/menu/egg-maggi.jpg",
+    imageUrl: "/images/menu/fried-rice-chilli-chicken.jpg",
   },
   {
     id: "snacks",
@@ -69,7 +69,7 @@ export const BROWSE_CATEGORIES: BrowseCategoryMeta[] = [
     id: "desserts",
     label: "Desserts",
     subtitle: "Gulab Jamun, Ice Cream & Firni",
-    imageUrl: "/images/menu/oreo-shake.jpg",
+    imageUrl: "/images/menu/gulab-jamun.jpg",
   },
 ];
 
