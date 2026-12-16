@@ -1,16 +1,25 @@
 import { apiError, apiOk } from "@/lib/api-response";
-import { filterMenuItems, summarizeMenuCategories } from "@/lib/menu-filter";
+import {
+  BROWSE_CATEGORIES,
+  filterMenuItems,
+  summarizeBrowseCategories,
+  summarizeMenuCategories,
+  type BrowseCategoryId,
+} from "@/lib/menu-filter";
 import { getCanteenStore } from "@/lib/store";
 import { CreateMenuItemSchema } from "@/lib/validation";
 import type { DietaryTag, MenuCategory, MenuSection } from "@/types/canteen";
 
 export const dynamic = "force-dynamic";
 
+const VALID_BROWSE_IDS = new Set<string>(BROWSE_CATEGORIES.map((c) => c.id));
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const { menu } = getCanteenStore().getOverview();
 
   const sectionParam = searchParams.get("section");
+  const browseParam = searchParams.get("browseCategory");
   const categoryParam = searchParams.get("category");
   const dietaryParam = searchParams.get("dietary");
   const maxPriceRaw = searchParams.get("maxPrice");
@@ -21,6 +30,10 @@ export async function GET(request: Request) {
     section:
       sectionParam === "food" || sectionParam === "beverage"
         ? (sectionParam as MenuSection)
+        : "ALL",
+    browseCategory:
+      browseParam && VALID_BROWSE_IDS.has(browseParam)
+        ? (browseParam as BrowseCategoryId)
         : "ALL",
     category: (categoryParam as MenuCategory | "ALL" | "QUICK_GRAB") ?? "ALL",
     dietary: (dietaryParam as DietaryTag | "ALL") ?? "ALL",
@@ -38,6 +51,7 @@ export async function GET(request: Request) {
     menu: items,
     total: items.length,
     categories: summarizeMenuCategories(menu),
+    browseCategories: summarizeBrowseCategories(menu),
   });
 }
 

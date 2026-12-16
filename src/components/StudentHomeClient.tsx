@@ -4,21 +4,22 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Search, Ticket } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import { CategoryCards } from "@/components/CategoryCards";
 import { CrowdMeter } from "@/components/CrowdMeter";
 import { MenuCard } from "@/components/MenuCard";
+import {
+  filterMenuItems,
+  summarizeBrowseCategories,
+  type BrowseCategoryId,
+} from "@/lib/menu-filter";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import { HeroSection } from "@/components/HeroSection";
 import { HowItWorks } from "@/components/HowItWorks";
 import { FeaturedItems } from "@/components/FeaturedItems";
 import { AnnouncementsBar } from "@/components/AnnouncementsBar";
-import type {
-  CanteenOverview,
-  DietaryTag,
-  MenuCategory,
-} from "@/types/canteen";
+import type { CanteenOverview, DietaryTag } from "@/types/canteen";
 
-type CategoryFilter = "ALL" | "QUICK_GRAB" | MenuCategory;
 type DietaryFilter = "ALL" | DietaryTag;
 type SortMode = "popular" | "price_asc" | "fastest";
 
@@ -42,7 +43,8 @@ export function StudentHomeClient({
   } = useCart();
 
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<CategoryFilter>("ALL");
+  const [browseCategory, setBrowseCategory] = useState<BrowseCategoryId>("ALL");
+  const [quickGrabOnly, setQuickGrabOnly] = useState(false);
   const [dietary, setDietary] = useState<DietaryFilter>("ALL");
   const [sortBy, setSortBy] = useState<SortMode>("popular");
 
@@ -51,40 +53,25 @@ export function StudentHomeClient({
     [cart]
   );
 
-  const filteredMenu = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = overview.menu.filter((item) => {
-      if (category === "QUICK_GRAB" && !item.isQuickGrab) return false;
-      if (
-        category !== "ALL" &&
-        category !== "QUICK_GRAB" &&
-        item.category !== category
-      ) {
-        return false;
-      }
-      if (dietary !== "ALL" && item.dietaryTag !== dietary) return false;
-      if (
-        q &&
-        !item.name.toLowerCase().includes(q) &&
-        !item.description.toLowerCase().includes(q) &&
-        !item.category.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
+  const browseCategories = useMemo(
+    () => summarizeBrowseCategories(overview.menu),
+    [overview.menu]
+  );
 
-    return [...list].sort((a, b) => {
-      // Push sold out items to bottom for faster rush-hour browsing
-      const aAvail = a.isAvailable && a.dailyStock > 0 ? 1 : 0;
-      const bAvail = b.isAvailable && b.dailyStock > 0 ? 1 : 0;
-      if (aAvail !== bAvail) return bAvail - aAvail;
+  const activeCategoryLabel =
+    browseCategories.find((c) => c.id === browseCategory)?.label ?? "All Items";
 
-      if (sortBy === "price_asc") return a.pricePaise - b.pricePaise;
-      if (sortBy === "fastest") return a.prepTimeMins - b.prepTimeMins;
-      return (b.popular ? 1 : 0) - (a.popular ? 1 : 0);
-    });
-  }, [overview.menu, search, category, dietary, sortBy]);
+  const filteredMenu = useMemo(
+    () =>
+      filterMenuItems(overview.menu, {
+        q: search,
+        browseCategory,
+        quickGrabOnly,
+        dietary,
+        sortBy,
+      }),
+    [overview.menu, search, browseCategory, quickGrabOnly, dietary, sortBy]
+  );
 
   const activeStudentOrder = useMemo(() => {
     const liveIds = new Map(overview.orders.map((o) => [o.id, o]));
@@ -229,14 +216,22 @@ export function StudentHomeClient({
 
       {/* Menu Controls */}
       <section className="py-8 px-6 sm:px-8 lg:px-12 space-y-6">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-6xl mx-auto space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-2">
                 Canteen Menu &amp; Price List
               </h2>
               <p className="text-slate-600">
-                Live prices in ₹ with estimated prep time &amp; real-time stock.
+                Showing{" "}
+                <span className="font-bold text-slate-900">
+                  {filteredMenu.length}
+                </span>{" "}
+                {filteredMenu.length === 1 ? "item" : "items"} in{" "}
+                <span className="font-bold text-tiu-navy">
+                  {activeCategoryLabel}
+                </span>
+                .
               </p>
             </div>
 
@@ -265,36 +260,27 @@ export function StudentHomeClient({
             </div>
           </div>
 
-          {/* Category & Dietary Filter Pills */}
+          {/* Visual Food Category Cards */}
+          <CategoryCards
+            categories={browseCategories}
+            selectedCategory={browseCategory}
+            onSelect={setBrowseCategory}
+          />
+
+          {/* Quick-Grab & Dietary Filter Pills */}
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: "ALL", label: "All Items" },
-                  { id: "QUICK_GRAB", label: "⚡ Quick-Grab (1–2 min)" },
-                  { id: "Beverages & Mocktails", label: "Beverages & Mocktails" },
-                  { id: "Maggi & Combos", label: "Maggi & Combos" },
-                  { id: "Rolls, Frankies & Pao", label: "Rolls & Pao" },
-                  { id: "Appetizers & Starters", label: "Appetizers & Starters" },
-                  { id: "Biryani", label: "Biryani" },
-                  { id: "North Indian & Breads", label: "North Indian & Breads" },
-                  { id: "Desserts", label: "Desserts" },
-                ] as const
-              ).map((pill) => (
-                <button
-                  key={pill.id}
-                  type="button"
-                  onClick={() => setCategory(pill.id)}
-                  className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition ${
-                    category === pill.id
-                      ? "bg-tiu-navy text-white shadow-sm"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300"
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              aria-pressed={quickGrabOnly}
+              onClick={() => setQuickGrabOnly((v) => !v)}
+              className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition ${
+                quickGrabOnly
+                  ? "bg-amber-400 text-tiu-navy shadow-sm ring-2 ring-amber-500/40"
+                  : "border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100"
+              }`}
+            >
+              ⚡ Quick-Grab Only (1–2 min)
+            </button>
 
             <div className="flex gap-1.5">
               {(
@@ -329,7 +315,8 @@ export function StudentHomeClient({
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCategory("ALL");
+                  setBrowseCategory("ALL");
+                  setQuickGrabOnly(false);
                   setDietary("ALL");
                 }}
                 className="font-bold text-tiu-blue underline ml-2"

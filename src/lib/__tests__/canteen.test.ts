@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { computeBatchPrepSummary, computeCrowdStatus } from "@/lib/crowd";
-import { filterMenuItems, summarizeMenuCategories } from "@/lib/menu-filter";
+import {
+  BROWSE_CATEGORIES,
+  filterMenuItems,
+  summarizeBrowseCategories,
+  summarizeMenuCategories,
+} from "@/lib/menu-filter";
 import { distributeEqualSplitPaise, formatPricePaise } from "@/lib/pricing";
+import { INITIAL_MENU } from "@/lib/seed";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
 import type { MenuItem, PickupSlot } from "@/types/canteen";
 
@@ -453,5 +459,31 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
         paid: true,
       },
     ]);
+  });
+
+  it("maps all 7 browse categories plus All Items over the existing menu catalog without duplicates", () => {
+    const summaries = summarizeBrowseCategories(INITIAL_MENU);
+    expect(summaries).toHaveLength(8);
+    expect(summaries.map((s) => s.label)).toEqual([
+      "All Items",
+      "Fast Food",
+      "Chinese",
+      "Snacks",
+      "Sandwiches",
+      "Beverages",
+      "Meals",
+      "Desserts",
+    ]);
+
+    for (const cat of BROWSE_CATEGORIES) {
+      const filtered = filterMenuItems(INITIAL_MENU, {
+        browseCategory: cat.id,
+      });
+      expect(filtered.length).toBeGreaterThan(0);
+    }
+
+    expect(
+      filterMenuItems(INITIAL_MENU, { browseCategory: "ALL" })
+    ).toHaveLength(INITIAL_MENU.length);
   });
 });
