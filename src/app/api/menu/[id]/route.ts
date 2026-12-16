@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { apiError, apiOk } from "@/lib/api-response";
 import { getCanteenStore, ValidationRuleError } from "@/lib/store";
 import { ToggleMenuAvailabilitySchema } from "@/lib/validation";
 
@@ -13,30 +13,25 @@ export async function PATCH(
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON request body." },
-      { status: 400 }
-    );
+    return apiError("Invalid JSON request body.", 400, "INVALID_JSON");
   }
 
   const parsed = ToggleMenuAvailabilitySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid menu availability payload." },
-      { status: 400 }
+    return apiError(
+      "Invalid menu availability payload.",
+      400,
+      "VALIDATION_ERROR"
     );
   }
 
   try {
     const item = getCanteenStore().toggleMenuAvailability(id, parsed.data);
-    return NextResponse.json({ item });
+    return apiOk({ item });
   } catch (err) {
     if (err instanceof ValidationRuleError) {
-      return NextResponse.json({ error: err.message }, { status: 404 });
+      return apiError(err.message, 404, "NOT_FOUND");
     }
-    return NextResponse.json(
-      { error: "Failed to update menu item." },
-      { status: 500 }
-    );
+    return apiError("Failed to update menu item.", 500, "INTERNAL_ERROR");
   }
 }

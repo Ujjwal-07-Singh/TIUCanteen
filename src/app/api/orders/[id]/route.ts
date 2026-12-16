@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { apiError, apiOk } from "@/lib/api-response";
 import { getCanteenStore, ValidationRuleError } from "@/lib/store";
 import { UpdateOrderStatusSchema } from "@/lib/validation";
 
@@ -12,13 +12,10 @@ export async function GET(
   const store = getCanteenStore();
   const order = store.getOrderById(id);
   if (!order) {
-    return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    return apiError("Order not found.", 404, "NOT_FOUND");
   }
   const { crowd } = store.getOverview();
-  return NextResponse.json(
-    { order, crowd },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+  return apiOk({ order, crowd });
 }
 
 export async function PATCH(
@@ -30,31 +27,41 @@ export async function PATCH(
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON request body." },
-      { status: 400 }
-    );
+    return apiError("Invalid JSON request body.", 400, "INVALID_JSON");
   }
 
   const parsed = UpdateOrderStatusSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid status value." },
-      { status: 400 }
-    );
+    return apiError("Invalid status value.", 400, "VALIDATION_ERROR");
   }
 
   try {
     const order = getCanteenStore().updateOrderStatus(id, parsed.data.status);
-    return NextResponse.json({ order });
+    return apiOk({ order });
   } catch (err) {
     if (err instanceof ValidationRuleError) {
       const status = err.message === "Order not found." ? 404 : 400;
-      return NextResponse.json({ error: err.message }, { status });
+      const code = status === 404 ? "NOT_FOUND" : "INVALID_TRANSITION";
+      return apiError(err.message, status, code);
     }
-    return NextResponse.json(
-      { error: "Failed to update order status." },
-      { status: 500 }
-    );
+    return apiError("Failed to update order status.", 500, "INTERNAL_ERROR");
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  try {
+    const order = getCanteenStore().updateOrderStatus(id, "cancelled");
+    return apiOk({ order });
+  } catch (err) {
+    if (err instanceof ValidationRuleError) {
+      const status = err.message === "Order not found." ? 404 : 400;
+      const code = status === 404 ? "NOT_FOUND" : "INVALID_TRANSITION";
+      return apiError(err.message, status, code);
+    }
+    return apiError("Failed to cancel order.", 500, "INTERNAL_ERROR");
   }
 }

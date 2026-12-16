@@ -47,6 +47,9 @@ interface CartContextValue {
   studentName: string;
   studentId: string;
   recentOrders: Order[];
+  isDrawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
   addItem: (item: MenuItem) => void;
   decrementItem: (menuItemId: string) => void;
   setQuantity: (menuItemId: string, quantity: number, maxStock?: number) => void;
@@ -63,6 +66,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<StoredStateV1>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -211,6 +215,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [state.recentOrders]
   );
 
+  const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
+
   const value = useMemo<CartContextValue>(() => {
     const totalItems = state.cart.reduce((sum, c) => sum + c.quantity, 0);
     const totalPaise = state.cart.reduce(
@@ -229,6 +236,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       studentName: state.studentName,
       studentId: state.studentId,
       recentOrders: state.recentOrders,
+      isDrawerOpen,
+      openDrawer,
+      closeDrawer,
       addItem,
       decrementItem,
       setQuantity,
@@ -241,6 +251,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
   }, [
     state,
+    isDrawerOpen,
+    openDrawer,
+    closeDrawer,
     addItem,
     decrementItem,
     setQuantity,

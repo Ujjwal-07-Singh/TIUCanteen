@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { apiError, apiOk } from "@/lib/api-response";
 import {
   getCanteenStore,
   SlotFullError,
@@ -8,12 +8,38 @@ import { CreateOrderSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const statusFilter = searchParams.get("status");
+  const slotIdFilter = searchParams.get("slotId");
+  const studentIdFilter = searchParams.get("studentId")?.trim().toUpperCase();
+
   const { orders, slots, crowd } = getCanteenStore().getOverview();
-  return NextResponse.json(
-    { orders, slots, crowd },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+
+  const filtered = orders.filter((order) => {
+    if (statusFilter === "active") {
+      if (order.status === "picked_up" || order.status === "cancelled") {
+        return false;
+      }
+    } else if (statusFilter && order.status !== statusFilter) {
+      return false;
+    }
+
+    if (slotIdFilter && order.slotId !== slotIdFilter) {
+      return false;
+    }
+    if (studentIdFilter && order.studentId.toUpperCase() !== studentIdFilter) {
+      return false;
+    }
+    return true;
+  });
+
+  return apiOk({
+    orders: filtered,
+    total: filtered.length,
+    slots,
+    crowd,
+  });
 }
 
 export async function POST(request: Request) {
@@ -21,43 +47,46 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON request body." },
-      { status: 400 }
-    );
+    return apiError("Invalid JSON request body.", 400, "INVALID_JSON");
   }
 
   const parsed = CreateOrderSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: parsed.error.issues[0]?.message ?? "Invalid order payload.",
-        issues: parsed.error.issues,
-      },
-      { status: 400 }
+    return apiError(
+      parsed.error.issues[0]?.message ?? "Invalid order payload.",
+      400,
+      "VALIDATION_ERROR",
+      { issues: parsed.error.issues }
     );
   }
 
   try {
-    const order = getCanteenStore().createOrder(parsed.data);
-    return NextResponse.json({ order }, { status: 201 });
+    const store = getCanteenStore();
+    const order = store.createOrder(parsed.data);
+    const overview = store.getOverview();
+    const slot = overview.slots.find((s) => s.id === order.slotId) ?? null;
+
+    return apiOk(
+      {
+        order,
+        slot,
+        crowd: overview.crowd,
+      },
+      201
+    );
   } catch (err) {
     if (err instanceof SlotFullError) {
-      return NextResponse.json(
-        {
-          error: err.message,
-          code: "SLOT_FULL",
-          nextSlot: err.nextSlot,
-        },
-        { status: 409 }
-      );
+      return apiError(err.message, 409, "SLOT_FULL", {
+        nextSlot: err.nextSlot,
+      });
     }
     if (err instanceof ValidationRuleError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return apiError(err.message, 400, "ORDER_REJECTED");
     }
-    return NextResponse.json(
-      { error: "Unable to complete pre-order. Please try again." },
-      { status: 500 }
+    return apiError(
+      "Unable to complete pre-order. Please try again.",
+      500,
+      "INTERNAL_ERROR"
     );
   }
 }

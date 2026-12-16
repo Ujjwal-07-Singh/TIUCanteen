@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CartDrawer } from "@/components/CartDrawer";
 import { CartProvider } from "@/components/CartContext";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
@@ -19,7 +20,8 @@ export default function RootLayout({
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
         <CartProvider>
           <Navbar />
-          <main className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:pb-12">
+          <CartDrawer />
+          <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:pb-14">
             {children}
           </main>
         </CartProvider>

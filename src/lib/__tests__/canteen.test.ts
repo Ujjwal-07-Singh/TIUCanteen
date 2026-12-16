@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeBatchPrepSummary, computeCrowdStatus } from "@/lib/crowd";
+import { filterMenuItems, summarizeMenuCategories } from "@/lib/menu-filter";
 import { formatPricePaise } from "@/lib/pricing";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
 import type { MenuItem, PickupSlot } from "@/types/canteen";
@@ -363,5 +364,24 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(() => formatPricePaise(-5000)).toThrow();
     expect(formatPricePaise(0)).toBe("₹0");
     expect(formatPricePaise(2000)).toBe("₹20");
+  });
+
+  it("filters menu items by maxPriceRupees, quickGrabOnly, dietary, and search query", () => {
+    const budgetQuickGrab = filterMenuItems(TEST_MENU, {
+      maxPriceRupees: 60,
+      quickGrabOnly: true,
+      dietary: "veg",
+      q: "chai",
+    });
+    expect(budgetQuickGrab).toHaveLength(1);
+    expect(budgetQuickGrab[0].id).toBe("m-chai");
+
+    const categories = summarizeMenuCategories(TEST_MENU);
+    expect(
+      categories.find((c) => c.category === "Beverages & Mocktails")?.totalCount
+    ).toBe(1);
+    expect(
+      categories.find((c) => c.category === "Rolls, Frankies & Pao")?.totalCount
+    ).toBe(1);
   });
 });

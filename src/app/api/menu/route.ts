@@ -1,12 +1,39 @@
-import { NextResponse } from "next/server";
+import { apiError, apiOk } from "@/lib/api-response";
+import { filterMenuItems, summarizeMenuCategories } from "@/lib/menu-filter";
 import { getCanteenStore } from "@/lib/store";
 import { CreateMenuItemSchema } from "@/lib/validation";
+import type { DietaryTag, MenuCategory } from "@/types/canteen";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
   const { menu } = getCanteenStore().getOverview();
-  return NextResponse.json({ menu }, { headers: { "Cache-Control": "no-store" } });
+
+  const categoryParam = searchParams.get("category");
+  const dietaryParam = searchParams.get("dietary");
+  const maxPriceRaw = searchParams.get("maxPrice");
+  const sortParam = searchParams.get("sort");
+
+  const items = filterMenuItems(menu, {
+    q: searchParams.get("q") ?? undefined,
+    category: (categoryParam as MenuCategory | "ALL" | "QUICK_GRAB") ?? "ALL",
+    dietary: (dietaryParam as DietaryTag | "ALL") ?? "ALL",
+    quickGrabOnly: searchParams.get("quickGrab") === "true",
+    availableOnly: searchParams.get("available") === "true",
+    maxPriceRupees: maxPriceRaw ? Number(maxPriceRaw) : undefined,
+    sortBy:
+      sortParam === "price_asc" || sortParam === "fastest"
+        ? sortParam
+        : "popular",
+  });
+
+  return apiOk({
+    items,
+    menu: items,
+    total: items.length,
+    categories: summarizeMenuCategories(menu),
+  });
 }
 
 export async function POST(request: Request) {
@@ -14,17 +41,16 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON request body." },
-      { status: 400 }
-    );
+    return apiError("Invalid JSON request body.", 400, "INVALID_JSON");
   }
 
   const parsed = CreateMenuItemSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid menu item." },
-      { status: 400 }
+    return apiError(
+      parsed.error.issues[0]?.message ?? "Invalid menu item.",
+      400,
+      "VALIDATION_ERROR",
+      { issues: parsed.error.issues }
     );
   }
 
@@ -45,5 +71,5 @@ export async function POST(request: Request) {
     isAvailable: true,
   });
 
-  return NextResponse.json({ item }, { status: 201 });
+  return apiOk({ item }, 201);
 }

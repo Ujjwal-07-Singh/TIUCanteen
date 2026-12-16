@@ -110,11 +110,11 @@ export default function OrderTrackerPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex items-center justify-between">
         <Link
-          href="/"
+          href="/orders"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Order More
+          All My Orders
         </Link>
         <Link
           href="/display"
