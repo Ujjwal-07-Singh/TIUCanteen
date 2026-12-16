@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  findCartAvailabilityIssues,
+  getItemAvailability,
+  LIMITED_STOCK_THRESHOLD,
+} from "@/lib/availability";
 import { computeBatchPrepSummary, computeCrowdStatus } from "@/lib/crowd";
 import {
   BROWSE_CATEGORIES,
@@ -485,5 +490,92 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(
       filterMenuItems(INITIAL_MENU, { browseCategory: "ALL" })
     ).toHaveLength(INITIAL_MENU.length);
+  });
+
+  it("classifies items into Available, Limited Stock, and Sold Out cleanly", () => {
+    expect(getItemAvailability({ isAvailable: true, dailyStock: 20 })).toEqual({
+      status: "available",
+      label: "Available",
+      canOrder: true,
+      isLimited: false,
+      remainingStock: 20,
+    });
+
+    expect(
+      getItemAvailability({
+        isAvailable: true,
+        dailyStock: LIMITED_STOCK_THRESHOLD,
+      })
+    ).toEqual({
+      status: "limited_stock",
+      label: "Limited Stock",
+      canOrder: true,
+      isLimited: true,
+      remainingStock: LIMITED_STOCK_THRESHOLD,
+    });
+
+    expect(getItemAvailability({ isAvailable: true, dailyStock: 0 })).toEqual({
+      status: "sold_out",
+      label: "Sold Out",
+      canOrder: false,
+      isLimited: false,
+      remainingStock: 0,
+    });
+
+    expect(getItemAvailability({ isAvailable: false, dailyStock: 10 })).toEqual({
+      status: "sold_out",
+      label: "Sold Out",
+      canOrder: false,
+      isLimited: false,
+      remainingStock: 0,
+    });
+  });
+
+  it("flags unavailable and over-stock cart entries and blocks checkout after admin toggles", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // Reduce Masala Chai stock below cart quantity (4 -> 2)
+    store.toggleMenuAvailability("m-chai", { dailyStock: 2, isAvailable: true });
+    // Mark Egg Roll sold out
+    store.toggleMenuAvailability("m-roll", { dailyStock: 0, isAvailable: false });
+
+    const menuById = new Map(store.getOverview().menu.map((m) => [m.id, m]));
+    const issues = findCartAvailabilityIssues(
+      [
+        { menuItemId: "m-chai", quantity: 4 },
+        { menuItemId: "m-roll", quantity: 1 },
+      ],
+      menuById
+    );
+
+    expect(issues.map((i) => ({ id: i.entry.menuItemId, reason: i.reason, availableStock: i.availableStock }))).toEqual([
+      { id: "m-chai", reason: "over_stock", availableStock: 2 },
+      { id: "m-roll", reason: "sold_out", availableStock: 0 },
+    ]);
+
+    expect(() =>
+      store.createOrder({
+        studentName: "Aarav",
+        studentId: "TIU2401",
+        slotId: "s-1",
+        paymentMethod: "upi",
+        items: [{ menuItemId: "m-roll", quantity: 1 }],
+      })
+    ).toThrowError(ValidationRuleError);
+
+    // Restocking restores ability to order
+    store.toggleMenuAvailability("m-roll", { dailyStock: 15, isAvailable: true });
+    const order = store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU2401",
+      slotId: "s-1",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-roll", quantity: 1 }],
+    });
+    expect(order.items[0]?.quantity).toBe(1);
   });
 });

@@ -15,8 +15,13 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { useCart } from "@/components/CartContext";
 import { SplitBillPanel } from "@/components/SplitBillPanel";
+import {
+  findCartAvailabilityIssues,
+  getItemAvailability,
+} from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
@@ -39,6 +44,7 @@ export function CartDrawer() {
     closeDrawer,
     addItem,
     decrementItem,
+    setQuantity,
     clearCart,
     setSelectedSlotId,
     setStudentProfile,
@@ -105,13 +111,12 @@ export function CartDrawer() {
         selectedSlot.reservedCount < selectedSlot.maxOrders
     );
 
-  const hasUnavailableItem = useMemo(() => {
-    if (!data?.menu) return false;
-    return cart.some((entry) => {
-      const live = menuById.get(entry.menuItemId);
-      return !live || !live.isAvailable || live.dailyStock < entry.quantity;
-    });
+  const unavailableEntries = useMemo(() => {
+    if (!data?.menu) return [];
+    return findCartAvailabilityIssues(cart, menuById);
   }, [cart, data?.menu, menuById]);
+
+  const hasUnavailableItem = unavailableEntries.length > 0;
 
   const liveTotalPaise = useMemo(() => {
     if (!data?.menu) return totalPaise;
@@ -270,6 +275,61 @@ export function CartDrawer() {
             className="flex flex-1 flex-col overflow-hidden"
           >
             <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
+              {hasUnavailableItem && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-950"
+                >
+                  <div className="flex items-start gap-2 font-bold text-rose-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>
+                      Availability changed while items were in your tray
+                    </span>
+                  </div>
+                  <ul className="mt-2 space-y-2">
+                    {unavailableEntries.map(
+                      ({ entry, reason, availableStock }) => (
+                        <li
+                          key={entry.menuItemId}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-white px-2.5 py-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-bold text-slate-900">
+                              {entry.name}
+                            </div>
+                            <div className="text-[11px] font-semibold text-rose-700">
+                              {reason === "sold_out"
+                                ? "Marked Sold Out by canteen staff"
+                                : `Only ${availableStock} left (you have ${entry.quantity})`}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {reason === "over_stock" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setQuantity(entry.menuItemId, availableStock)
+                                }
+                                className="rounded-lg bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-200"
+                              >
+                                Set to {availableStock}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setQuantity(entry.menuItemId, 0)}
+                              className="rounded-lg bg-rose-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-rose-700"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
               {/* Items */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -298,6 +358,9 @@ export function CartDrawer() {
                   {cart.map((entry) => {
                     const liveItem = menuById.get(entry.menuItemId);
                     const unitPrice = liveItem?.pricePaise ?? entry.pricePaise;
+                    const availability = liveItem
+                      ? getItemAvailability(liveItem)
+                      : null;
                     const atMax =
                       !liveItem ||
                       !liveItem.isAvailable ||
@@ -308,11 +371,22 @@ export function CartDrawer() {
                         className="flex items-center justify-between gap-2 py-2.5"
                       >
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-bold text-slate-900">
-                            {entry.name}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-bold text-slate-900">
+                              {entry.name}
+                            </span>
+                            {liveItem && (
+                              <AvailabilityBadge
+                                item={liveItem}
+                                showStockCount
+                                compact
+                              />
+                            )}
                           </div>
                           <div className="text-xs text-slate-500">
                             {formatPricePaise(unitPrice)} each
+                            {availability?.isLimited &&
+                              ` • Only ${availability.remainingStock} left`}
                           </div>
                         </div>
 

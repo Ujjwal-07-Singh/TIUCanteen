@@ -345,7 +345,7 @@ export const INITIAL_MENU: MenuItem[] = [
     isQuickGrab: false,
     dietaryTag: "non_veg",
     isAvailable: true,
-    dailyStock: 25,
+    dailyStock: 4,
     imageUrl: "/images/menu/veg-puff.jpg",
   },
   {
@@ -411,7 +411,7 @@ export const INITIAL_MENU: MenuItem[] = [
     isQuickGrab: false,
     dietaryTag: "veg",
     isAvailable: true,
-    dailyStock: 20,
+    dailyStock: 3,
     imageUrl: "/images/menu/paneer-sandwich.jpg",
   },
   {
@@ -638,8 +638,8 @@ export const INITIAL_MENU: MenuItem[] = [
     prepTimeMins: 10,
     isQuickGrab: false,
     dietaryTag: "non_veg",
-    isAvailable: true,
-    dailyStock: 15,
+    isAvailable: false,
+    dailyStock: 0,
     imageUrl: "/images/menu/chicken-biryani.jpg",
   },
 

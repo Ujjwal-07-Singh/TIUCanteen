@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Minus, Plus, Timer, UtensilsCrossed, Zap } from "lucide-react";
+import { AlertTriangle, Minus, Plus, Timer, UtensilsCrossed, Zap } from "lucide-react";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { getItemAvailability } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import type { DietaryTag, MenuItem } from "@/types/canteen";
 
@@ -37,7 +39,8 @@ export function MenuCard({
   onAdd: () => void;
   onDecrement: () => void;
 }) {
-  const soldOut = !item.isAvailable || item.dailyStock <= 0;
+  const availability = getItemAvailability(item);
+  const soldOut = !availability.canOrder;
   const dietary = DIETARY_META[item.dietaryTag];
   const priceText = formatPricePaise(item.pricePaise);
   const priceBadgeText = item.priceLabel ?? priceText;
@@ -69,7 +72,7 @@ export function MenuCard({
             </div>
           )}
 
-          {/* Top-left Quick-Grab / Popular Badges */}
+          {/* Top-left Quick-Grab & Availability Badges */}
           <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
             {item.isQuickGrab && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[11px] font-extrabold text-tiu-navy shadow-sm backdrop-blur-sm">
@@ -77,11 +80,7 @@ export function MenuCard({
                 Quick-Grab
               </span>
             )}
-            {soldOut && (
-              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
-                Sold Out
-              </span>
-            )}
+            <AvailabilityBadge item={item} compact />
           </div>
 
           {/* Top-right Prominent Price Tag */}
@@ -113,6 +112,15 @@ export function MenuCard({
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             {item.description}
           </p>
+
+          {availability.isLimited && (
+            <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                Hurry — only {availability.remainingStock} left for today
+              </span>
+            </p>
+          )}
         </div>
       </div>
 
@@ -127,12 +135,12 @@ export function MenuCard({
             className={
               soldOut
                 ? "font-bold text-rose-700"
-                : item.dailyStock <= 5
+                : availability.isLimited
                   ? "font-semibold text-amber-700"
-                  : ""
+                  : "font-medium text-emerald-700"
             }
           >
-            {soldOut ? "Sold Out" : `${item.dailyStock} left`}
+            {soldOut ? "Sold Out" : `${availability.remainingStock} left`}
           </span>
         </div>
 

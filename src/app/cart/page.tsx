@@ -14,10 +14,15 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { useCart } from "@/components/CartContext";
 import { CrowdMeter } from "@/components/CrowdMeter";
 import { SlotPicker } from "@/components/SlotPicker";
 import { SplitBillPanel } from "@/components/SplitBillPanel";
+import {
+  findCartAvailabilityIssues,
+  getItemAvailability,
+} from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
@@ -39,6 +44,7 @@ export default function CartPage() {
     splitAssignments,
     addItem,
     decrementItem,
+    setQuantity,
     clearCart,
     setSelectedSlotId,
     setStudentProfile,
@@ -82,13 +88,12 @@ export default function CartPage() {
         selectedSlot.reservedCount < selectedSlot.maxOrders
     );
 
-  const hasUnavailableItem = useMemo(() => {
-    if (!data?.menu) return false;
-    return cart.some((entry) => {
-      const live = menuById.get(entry.menuItemId);
-      return !live || !live.isAvailable || live.dailyStock < entry.quantity;
-    });
+  const unavailableEntries = useMemo(() => {
+    if (!data?.menu) return [];
+    return findCartAvailabilityIssues(cart, menuById);
   }, [cart, data?.menu, menuById]);
+
+  const hasUnavailableItem = unavailableEntries.length > 0;
 
   const liveTotalPaise = useMemo(() => {
     if (!data?.menu) return totalPaise;
@@ -267,14 +272,70 @@ export default function CartPage() {
                 </div>
               </div>
 
+              {hasUnavailableItem && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-2xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-950"
+                >
+                  <div className="flex items-start gap-2 font-bold text-rose-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>
+                      Some items became unavailable while in your tray. Remove or
+                      adjust quantities before placing your order.
+                    </span>
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {unavailableEntries.map(
+                      ({ entry, reason, availableStock }) => (
+                        <li
+                          key={entry.menuItemId}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2"
+                        >
+                          <div>
+                            <div className="font-bold text-slate-900">
+                              {entry.name}
+                            </div>
+                            <div className="text-[11px] font-semibold text-rose-700">
+                              {reason === "sold_out"
+                                ? "Currently Sold Out — unavailable for checkout"
+                                : `Only ${availableStock} left in stock (tray has ${entry.quantity})`}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {reason === "over_stock" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setQuantity(entry.menuItemId, availableStock)
+                                }
+                                className="min-h-[34px] rounded-lg bg-amber-100 px-3 text-xs font-bold text-amber-950 hover:bg-amber-200"
+                              >
+                                Set to {availableStock}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setQuantity(entry.menuItemId, 0)}
+                              className="min-h-[34px] rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
               <div className="divide-y divide-slate-100">
                 {cart.map((entry) => {
                   const liveItem = menuById.get(entry.menuItemId);
                   const unitPrice = liveItem?.pricePaise ?? entry.pricePaise;
                   const lineTotal = unitPrice * entry.quantity;
-                  const itemUnavailable =
-                    Boolean(data?.menu) &&
-                    (!liveItem || !liveItem.isAvailable || liveItem.dailyStock <= 0);
+                  const availability = liveItem
+                    ? getItemAvailability(liveItem)
+                    : null;
                   const overStock =
                     Boolean(liveItem) &&
                     liveItem!.isAvailable &&
@@ -289,7 +350,7 @@ export default function CartPage() {
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
                     >
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-slate-900">
                             {entry.name}
                           </span>
@@ -298,19 +359,23 @@ export default function CartPage() {
                               Quick-Grab
                             </span>
                           )}
-                          {itemUnavailable && (
-                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
-                              Sold Out
-                            </span>
+                          {liveItem && (
+                            <AvailabilityBadge
+                              item={liveItem}
+                              showStockCount
+                              compact
+                            />
                           )}
                           {overStock && (
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                              Only {liveItem?.dailyStock} left
+                              Exceeds stock ({liveItem?.dailyStock} left)
                             </span>
                           )}
                         </div>
                         <div className="text-xs text-slate-500">
                           {formatPricePaise(unitPrice)} each
+                          {availability?.isLimited &&
+                            ` • Hurry, only ${availability.remainingStock} left`}
                         </div>
                       </div>
 

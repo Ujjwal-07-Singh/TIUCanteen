@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { PlusCircle, Settings, ShieldCheck } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Package, PlusCircle, Search, Settings, ShieldCheck } from "lucide-react";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import {
+  getItemAvailability,
+  type AvailabilityStatus,
+} from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { DietaryTag, MenuCategory } from "@/types/canteen";
+
+type StatusFilter = "all" | AvailabilityStatus;
 
 export default function AdminPage() {
   const { data, refresh } = useCanteenStream();
@@ -21,10 +28,40 @@ export default function AdminPage() {
   const [isQuickGrab, setIsQuickGrab] = useState(false);
   const [savingItem, setSavingItem] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [busyMenuId, setBusyMenuId] = useState<string | null>(null);
+  const [inventoryError, setInventoryError] = useState<string | null>(null);
+  const [inventoryQuery, setInventoryQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   const slots = data?.slots ?? [];
   const orders = data?.orders ?? [];
-  const menu = data?.menu ?? [];
+  const menu = useMemo(() => data?.menu ?? [], [data?.menu]);
+
+  const inventoryStats = useMemo(() => {
+    let available = 0;
+    let limited = 0;
+    let soldOut = 0;
+    for (const item of menu) {
+      const s = getItemAvailability(item).status;
+      if (s === "available") available++;
+      else if (s === "limited_stock") limited++;
+      else soldOut++;
+    }
+    return { total: menu.length, available, limited, soldOut };
+  }, [menu]);
+
+  const filteredInventory = useMemo(() => {
+    const q = inventoryQuery.trim().toLowerCase();
+    return menu.filter((item) => {
+      const status = getItemAvailability(item).status;
+      if (statusFilter !== "all" && status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+      );
+    });
+  }, [menu, inventoryQuery, statusFilter]);
 
   const totalRevenuePaise = orders
     .filter((o) => o.status !== "cancelled")
@@ -87,6 +124,31 @@ export default function AdminPage() {
       await refresh();
     } finally {
       setSavingItem(false);
+    }
+  }
+
+  async function updateMenuInventory(
+    menuItemId: string,
+    patch: { isAvailable?: boolean; dailyStock?: number }
+  ) {
+    setBusyMenuId(menuItemId);
+    setInventoryError(null);
+    try {
+      const res = await fetch(`/api/menu/${menuItemId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setInventoryError(err.error ?? "Failed to update menu inventory.");
+        return;
+      }
+      await refresh();
+    } catch {
+      setInventoryError("Network error while updating menu inventory.");
+    } finally {
+      setBusyMenuId(null);
     }
   }
 
@@ -361,6 +423,183 @@ export default function AdminPage() {
             </button>
           </div>
         </form>
+      </section>
+
+      {/* Live Menu Inventory & Availability Control */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+              <Package className="h-4 w-4 text-tiu-blue" />
+              Live Menu Inventory &amp; Availability Control
+            </h2>
+            <p className="text-xs text-slate-600">
+              Stock edits broadcast immediately to student menus, trays, and
+              kitchen screens.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 text-xs font-bold">
+            {(
+              [
+                {
+                  id: "all",
+                  label: `All (${inventoryStats.total})`,
+                  activeClass: "bg-tiu-navy text-white",
+                },
+                {
+                  id: "available",
+                  label: `Available (${inventoryStats.available})`,
+                  activeClass: "bg-emerald-700 text-white",
+                },
+                {
+                  id: "limited_stock",
+                  label: `Limited Stock (${inventoryStats.limited})`,
+                  activeClass: "bg-amber-600 text-white",
+                },
+                {
+                  id: "sold_out",
+                  label: `Sold Out (${inventoryStats.soldOut})`,
+                  activeClass: "bg-rose-700 text-white",
+                },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`min-h-[34px] rounded-full px-3 transition ${
+                  statusFilter === tab.id
+                    ? tab.activeClass
+                    : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative mt-4">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={inventoryQuery}
+            onChange={(e) => setInventoryQuery(e.target.value)}
+            placeholder="Search menu items or category..."
+            aria-label="Search menu inventory"
+            className="min-h-[42px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-tiu-navy"
+          />
+        </div>
+
+        {inventoryError && (
+          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+            {inventoryError}
+          </div>
+        )}
+
+        <div className="mt-4 divide-y divide-slate-100">
+          {filteredInventory.map((item) => {
+            const availability = getItemAvailability(item);
+            const busy = busyMenuId === item.id;
+            const adjustStock = (delta: number) => {
+              const nextStock = Math.min(
+                500,
+                Math.max(0, item.dailyStock + delta)
+              );
+              void updateMenuInventory(item.id, {
+                dailyStock: nextStock,
+                isAvailable: nextStock > 0,
+              });
+            };
+            return (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-900">
+                      {item.name}
+                    </span>
+                    <AvailabilityBadge item={item} showStockCount compact />
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {item.category} • {formatPricePaise(item.pricePaise)}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-bold">
+                    <button
+                      type="button"
+                      disabled={busy || item.dailyStock <= 0}
+                      onClick={() => adjustStock(-5)}
+                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                    >
+                      -5
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || item.dailyStock <= 0}
+                      onClick={() => adjustStock(-1)}
+                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                    >
+                      -1
+                    </button>
+                    <span className="min-w-[44px] text-center font-extrabold text-slate-900">
+                      {item.dailyStock}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy || item.dailyStock >= 500}
+                      onClick={() => adjustStock(1)}
+                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                    >
+                      +1
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || item.dailyStock >= 500}
+                      onClick={() => adjustStock(5)}
+                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                    >
+                      +5
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void updateMenuInventory(
+                        item.id,
+                        availability.canOrder
+                          ? { isAvailable: false, dailyStock: 0 }
+                          : {
+                              isAvailable: true,
+                              dailyStock: Math.max(20, item.dailyStock),
+                            }
+                      )
+                    }
+                    className={`min-h-[36px] rounded-xl px-3 text-xs font-extrabold transition disabled:opacity-50 ${
+                      availability.canOrder
+                        ? "bg-rose-100 text-rose-900 hover:bg-rose-200"
+                        : "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
+                    }`}
+                  >
+                    {availability.canOrder ? "Mark Sold Out" : "Restock (+20)"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {filteredInventory.length === 0 && (
+            <p className="py-6 text-center text-xs font-semibold text-slate-500">
+              No menu items match this filter.
+            </p>
+          )}
+        </div>
       </section>
     </div>
   );

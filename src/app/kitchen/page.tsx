@@ -9,6 +9,8 @@ import {
   PackageCheck,
   Zap,
 } from "lucide-react";
+import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { getItemAvailability } from "@/lib/availability";
 import { computeBatchPrepSummary } from "@/lib/crowd";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
@@ -96,19 +98,17 @@ export default function KitchenDashboardPage() {
     }
   }
 
-  async function toggleStock(menuItemId: string, currentlyAvailable: boolean) {
+  async function toggleStock(
+    menuItemId: string,
+    currentlyAvailable: boolean,
+    currentStock: number
+  ) {
     setBusyId(menuItemId);
     setActionError(null);
     try {
-      // When marking sold out, also zero out dailyStock so the UI stays
-      // consistent (item shows "Sold Out" without a misleading stock count).
-      // Restocking proper quantities is done via the Admin page.
-      const patch: { isAvailable: boolean; dailyStock?: number } = {
-        isAvailable: !currentlyAvailable,
-      };
-      if (!currentlyAvailable) {
-        patch.dailyStock = 0;
-      }
+      const patch = currentlyAvailable
+        ? { isAvailable: false, dailyStock: 0 }
+        : { isAvailable: true, dailyStock: Math.max(20, currentStock) };
       const res = await fetch(`/api/menu/${menuItemId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -326,33 +326,42 @@ export default function KitchenDashboardPage() {
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {menu.map((item) => {
-                const available = item.isAvailable && item.dailyStock > 0;
+                const availability = getItemAvailability(item);
+                const available = availability.canOrder;
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                      availability.status === "sold_out"
+                        ? "border-rose-200 bg-rose-50/40"
+                        : availability.isLimited
+                          ? "border-amber-300 bg-amber-50/40"
+                          : "border-slate-200"
+                    }`}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1">
                       <div className="truncate text-sm font-bold text-slate-900">
                         {item.name}
                       </div>
-                      <div className="text-xs text-slate-500">
-                        {formatPricePaise(item.pricePaise)} •{" "}
-                        {available ? `${item.dailyStock} left` : "Sold Out"}
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                        <span>{formatPricePaise(item.pricePaise)}</span>
+                        <AvailabilityBadge item={item} showStockCount compact />
                       </div>
                     </div>
 
                     <button
                       type="button"
                       disabled={busyId === item.id}
-                      onClick={() => toggleStock(item.id, available)}
+                      onClick={() =>
+                        toggleStock(item.id, available, item.dailyStock)
+                      }
                       className={`min-h-[40px] shrink-0 rounded-xl px-3 text-xs font-extrabold transition ${
                         available
                           ? "bg-emerald-100 text-emerald-900 hover:bg-rose-100 hover:text-rose-900"
                           : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
                       }`}
                     >
-                      {available ? "In Stock" : "Sold Out"}
+                      {available ? "Mark Sold Out" : "Restock (+20)"}
                     </button>
                   </div>
                 );
