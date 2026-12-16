@@ -66,3 +66,72 @@ export function calculateServerOrderTotals(
     maxPrepMins,
   };
 }
+
+/**
+ * Split integer totalPaise evenly across members so sum(shares) === totalPaise.
+ */
+export function distributeEqualSplitPaise(
+  totalPaise: number,
+  memberCount: number
+): number[] {
+  if (memberCount <= 0) return [];
+  const safeTotal = Math.max(0, Math.round(totalPaise));
+  const base = Math.floor(safeTotal / memberCount);
+  const remainder = safeTotal % memberCount;
+  return Array.from({ length: memberCount }, (_, idx) =>
+    idx < remainder ? base + 1 : base
+  );
+}
+
+/**
+ * Compute authoritative per-member totals for either equal split or item-assigned split.
+ * Any unassigned items are split equally across all members.
+ */
+export function computeAuthoritativeSplitShares(params: {
+  mode: "equal" | "by_item";
+  members: Array<{ id: string; name: string }>;
+  lines: PricedLineItem[];
+  assignments: Record<string, string | undefined>;
+  totalPaise: number;
+}): Map<string, number> {
+  const result = new Map<string, number>();
+  if (params.members.length === 0) return result;
+
+  if (params.mode === "equal") {
+    const shares = distributeEqualSplitPaise(
+      params.totalPaise,
+      params.members.length
+    );
+    params.members.forEach((m, idx) => result.set(m.id, shares[idx] ?? 0));
+    return result;
+  }
+
+  for (const m of params.members) {
+    result.set(m.id, 0);
+  }
+
+  let sharedPoolPaise = 0;
+  for (const line of params.lines) {
+    const assignedMemberId = params.assignments[line.menuItem.id];
+    if (assignedMemberId && result.has(assignedMemberId)) {
+      result.set(
+        assignedMemberId,
+        (result.get(assignedMemberId) ?? 0) + line.lineTotalPaise
+      );
+    } else {
+      sharedPoolPaise += line.lineTotalPaise;
+    }
+  }
+
+  if (sharedPoolPaise > 0) {
+    const sharedParts = distributeEqualSplitPaise(
+      sharedPoolPaise,
+      params.members.length
+    );
+    params.members.forEach((m, idx) => {
+      result.set(m.id, (result.get(m.id) ?? 0) + (sharedParts[idx] ?? 0));
+    });
+  }
+
+  return result;
+}

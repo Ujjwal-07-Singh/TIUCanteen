@@ -8,7 +8,12 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import type { MenuItem, Order } from "@/types/canteen";
+import type {
+  MenuItem,
+  Order,
+  PaymentMethod,
+  SplitBillMode,
+} from "@/types/canteen";
 
 export interface CartEntry {
   menuItemId: string;
@@ -16,6 +21,15 @@ export interface CartEntry {
   pricePaise: number;
   isQuickGrab: boolean;
   quantity: number;
+}
+
+export interface GroupSplitMemberDraft {
+  id: string;
+  name: string;
+  studentId?: string;
+  paymentMethod: PaymentMethod;
+  cardLast4?: string;
+  paid: boolean;
 }
 
 interface StoredStateV1 {
@@ -38,6 +52,22 @@ const DEFAULT_STATE: StoredStateV1 = {
   recentOrders: [],
 };
 
+const DEFAULT_GROUP_MEMBERS: GroupSplitMemberDraft[] = [
+  {
+    id: "member-1",
+    name: "You",
+    paymentMethod: "card",
+    cardLast4: "4242",
+    paid: false,
+  },
+  {
+    id: "member-2",
+    name: "Friend 2",
+    paymentMethod: "upi",
+    paid: false,
+  },
+];
+
 interface CartContextValue {
   cart: CartEntry[];
   totalItems: number;
@@ -48,11 +78,19 @@ interface CartContextValue {
   studentId: string;
   recentOrders: Order[];
   isDrawerOpen: boolean;
+  splitEnabled: boolean;
+  splitMode: SplitBillMode;
+  splitMembers: GroupSplitMemberDraft[];
+  splitAssignments: Record<string, string>;
+  setSplitEnabled: (enabled: boolean) => void;
+  setSplitMode: (mode: SplitBillMode) => void;
+  setSplitMembers: React.Dispatch<React.SetStateAction<GroupSplitMemberDraft[]>>;
+  setSplitAssignment: (menuItemId: string, memberId: string) => void;
   openDrawer: () => void;
   closeDrawer: () => void;
   addItem: (item: MenuItem) => void;
   decrementItem: (menuItemId: string) => void;
-  setQuantity: (menuItemId: string, quantity: number, maxStock?: number) => void;
+  setQuantity: (menuItemId: string, quantity: number) => void;
   replaceCartWithOrder: (order: Order, menu: MenuItem[]) => void;
   clearCart: () => void;
   setSelectedSlotId: (slotId: string) => void;
@@ -67,6 +105,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<StoredStateV1>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitMode, setSplitMode] = useState<SplitBillMode>("equal");
+  const [splitMembers, setSplitMembers] = useState<GroupSplitMemberDraft[]>(
+    DEFAULT_GROUP_MEMBERS
+  );
+  const [splitAssignments, setSplitAssignments] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     try {
@@ -147,20 +194,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const setQuantity = useCallback((menuItemId: string, quantity: number, maxStock?: number) => {
-    // Clamp to the same bounds the server enforces (OrderItemInputSchema:
-    // quantity int 1..20) so client cart state can never exceed what checkout
-    // will accept, and zero/negative removes the line.
-    const serverClamped = Math.min(Math.max(quantity, 0), 20);
-    // Also clamp to available stock when known, so cart never over-reserves.
-    const clamped = maxStock !== undefined ? Math.min(serverClamped, maxStock) : serverClamped;
+  const setQuantity = useCallback((menuItemId: string, quantity: number) => {
     setState((prev) => ({
       ...prev,
       cart:
-        clamped <= 0
+        quantity <= 0
           ? prev.cart.filter((c) => c.menuItemId !== menuItemId)
           : prev.cart.map((c) =>
-              c.menuItemId === menuItemId ? { ...c, quantity: clamped } : c
+              c.menuItemId === menuItemId ? { ...c, quantity } : c
             ),
     }));
   }, []);
@@ -188,6 +229,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => {
     setState((prev) => ({ ...prev, cart: [] }));
+    setSplitAssignments({});
   }, []);
 
   const setSelectedSlotId = useCallback((slotId: string) => {
@@ -215,6 +257,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [state.recentOrders]
   );
 
+  const setSplitAssignment = useCallback(
+    (menuItemId: string, memberId: string) => {
+      setSplitAssignments((prev) => {
+        const next = { ...prev };
+        if (!memberId) {
+          delete next[menuItemId];
+        } else {
+          next[menuItemId] = memberId;
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
@@ -237,6 +294,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       studentId: state.studentId,
       recentOrders: state.recentOrders,
       isDrawerOpen,
+      splitEnabled,
+      splitMode,
+      splitMembers,
+      splitAssignments,
+      setSplitEnabled,
+      setSplitMode,
+      setSplitMembers,
+      setSplitAssignment,
       openDrawer,
       closeDrawer,
       addItem,
@@ -252,6 +317,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [
     state,
     isDrawerOpen,
+    splitEnabled,
+    splitMode,
+    splitMembers,
+    splitAssignments,
+    setSplitAssignment,
     openDrawer,
     closeDrawer,
     addItem,

@@ -2,7 +2,7 @@ import { apiError, apiOk } from "@/lib/api-response";
 import { filterMenuItems, summarizeMenuCategories } from "@/lib/menu-filter";
 import { getCanteenStore } from "@/lib/store";
 import { CreateMenuItemSchema } from "@/lib/validation";
-import type { DietaryTag, MenuCategory } from "@/types/canteen";
+import type { DietaryTag, MenuCategory, MenuSection } from "@/types/canteen";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const { menu } = getCanteenStore().getOverview();
 
+  const sectionParam = searchParams.get("section");
   const categoryParam = searchParams.get("category");
   const dietaryParam = searchParams.get("dietary");
   const maxPriceRaw = searchParams.get("maxPrice");
@@ -17,6 +18,10 @@ export async function GET(request: Request) {
 
   const items = filterMenuItems(menu, {
     q: searchParams.get("q") ?? undefined,
+    section:
+      sectionParam === "food" || sectionParam === "beverage"
+        ? (sectionParam as MenuSection)
+        : "ALL",
     category: (categoryParam as MenuCategory | "ALL" | "QUICK_GRAB") ?? "ALL",
     dietary: (dietaryParam as DietaryTag | "ALL") ?? "ALL",
     quickGrabOnly: searchParams.get("quickGrab") === "true",

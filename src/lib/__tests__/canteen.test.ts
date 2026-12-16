@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeBatchPrepSummary, computeCrowdStatus } from "@/lib/crowd";
 import { filterMenuItems, summarizeMenuCategories } from "@/lib/menu-filter";
-import { formatPricePaise } from "@/lib/pricing";
+import { distributeEqualSplitPaise, formatPricePaise } from "@/lib/pricing";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
 import type { MenuItem, PickupSlot } from "@/types/canteen";
 
@@ -383,5 +383,75 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(
       categories.find((c) => c.category === "Rolls, Frankies & Pao")?.totalCount
     ).toBe(1);
+
+    expect(filterMenuItems(TEST_MENU, { section: "beverage" })).toHaveLength(1);
+    expect(filterMenuItems(TEST_MENU, { section: "food" })).toHaveLength(1);
+  });
+
+  it("splits bill equally to the exact paisa and records group member card payments", () => {
+    const parts = distributeEqualSplitPaise(10000, 3);
+    expect(parts).toEqual([3334, 3333, 3333]);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(10000);
+
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    const groupOrder = store.createOrder({
+      studentName: "Ananya",
+      studentId: "TIU10",
+      slotId: "s-2",
+      paymentMethod: "card",
+      items: [
+        { menuItemId: "m-roll", quantity: 1 }, // 9500
+        { menuItemId: "m-chai", quantity: 1 }, // 2000
+      ],
+      splitBill: {
+        mode: "by_item",
+        members: [
+          {
+            id: "u1",
+            name: "Ananya",
+            paymentMethod: "card",
+            cardLast4: "4242",
+            paid: true,
+          },
+          {
+            id: "u2",
+            name: "Rohan",
+            paymentMethod: "upi",
+            paid: true,
+          },
+        ],
+        assignments: {
+          "m-roll": "u1",
+          "m-chai": "u2",
+        },
+      },
+    });
+
+    expect(groupOrder.totalPaise).toBe(11500);
+    expect(groupOrder.splitBill?.shares).toEqual([
+      {
+        id: "u1",
+        name: "Ananya",
+        studentId: undefined,
+        amountPaise: 9500,
+        paymentMethod: "card",
+        cardLast4: "4242",
+        paid: true,
+      },
+      {
+        id: "u2",
+        name: "Rohan",
+        studentId: undefined,
+        amountPaise: 2000,
+        paymentMethod: "upi",
+        cardLast4: undefined,
+        paid: true,
+      },
+    ]);
   });
 });

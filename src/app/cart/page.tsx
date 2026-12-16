@@ -17,6 +17,7 @@ import {
 import { useCart } from "@/components/CartContext";
 import { CrowdMeter } from "@/components/CrowdMeter";
 import { SlotPicker } from "@/components/SlotPicker";
+import { SplitBillPanel } from "@/components/SplitBillPanel";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
@@ -32,6 +33,10 @@ export default function CartPage() {
     selectedSlotId,
     studentName,
     studentId,
+    splitEnabled,
+    splitMode,
+    splitMembers,
+    splitAssignments,
     addItem,
     decrementItem,
     clearCart,
@@ -43,7 +48,8 @@ export default function CartPage() {
   const [nameInput, setNameInput] = useState(studentName);
   const [rollInput, setRollInput] = useState(studentId);
   const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("campus_wallet");
+    useState<PaymentMethod>("card");
+  const [cardLast4, setCardLast4] = useState("4242");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [suggestedSlot, setSuggestedSlot] = useState<PickupSlot | null>(null);
@@ -143,6 +149,25 @@ export default function CartPage() {
             menuItemId: c.menuItemId,
             quantity: c.quantity,
           })),
+          ...(splitEnabled
+            ? {
+                splitBill: {
+                  mode: splitMode,
+                  members: splitMembers.map((m) => ({
+                    id: m.id,
+                    name: m.name.trim() || "Student",
+                    studentId: m.studentId?.trim() || undefined,
+                    paymentMethod: m.paymentMethod,
+                    cardLast4:
+                      m.paymentMethod === "card"
+                        ? (m.cardLast4 || "4242").padEnd(4, "0").slice(0, 4)
+                        : undefined,
+                    paid: m.paid,
+                  })),
+                  assignments: splitAssignments,
+                },
+              }
+            : {}),
           idempotencyKey,
         }),
       });
@@ -325,6 +350,13 @@ export default function CartPage() {
               </div>
             </section>
 
+            {/* Group Split Bill & Self-Pay */}
+            <SplitBillPanel
+              cart={cart}
+              menuById={menuById}
+              liveTotalPaise={liveTotalPaise}
+            />
+
             {/* Break Slot Picker */}
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               {loading && !data ? (
@@ -395,6 +427,10 @@ export default function CartPage() {
                     {(
                       [
                         {
+                          id: "card",
+                          label: "💳 Debit / Credit Card (Self-Pay)",
+                        },
+                        {
                           id: "campus_wallet",
                           label: "TIU Campus Wallet (Instant)",
                         },
@@ -425,6 +461,26 @@ export default function CartPage() {
                       </button>
                     ))}
                   </div>
+
+                  {paymentMethod === "card" && (
+                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                      <span className="font-bold text-slate-700">
+                        Card Ending In
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        value={cardLast4}
+                        onChange={(e) =>
+                          setCardLast4(
+                            e.target.value.replace(/\D/g, "").slice(0, 4)
+                          )
+                        }
+                        className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-bold text-slate-900"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 

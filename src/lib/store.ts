@@ -1,5 +1,8 @@
 import { computeCrowdStatus, findNextAvailableSlot } from "@/lib/crowd";
-import { calculateServerOrderTotals } from "@/lib/pricing";
+import {
+  calculateServerOrderTotals,
+  computeAuthoritativeSplitShares,
+} from "@/lib/pricing";
 import {
   createInitialOrders,
   INITIAL_MENU,
@@ -12,6 +15,8 @@ import type {
   OrderStatus,
   PaymentMethod,
   PickupSlot,
+  SplitBillMode,
+  SplitBillSummary,
 } from "@/types/canteen";
 
 export class SlotFullError extends Error {
@@ -36,6 +41,18 @@ export interface CreateOrderInput {
   slotId: string;
   paymentMethod: PaymentMethod;
   items: Array<{ menuItemId: string; quantity: number }>;
+  splitBill?: {
+    mode: SplitBillMode;
+    members: Array<{
+      id: string;
+      name: string;
+      studentId?: string;
+      paymentMethod: PaymentMethod;
+      cardLast4?: string;
+      paid: boolean;
+    }>;
+    assignments?: Record<string, string>;
+  };
   idempotencyKey?: string;
 }
 
@@ -180,6 +197,29 @@ export function createCanteenStore(seed?: {
       const prefix = isExpress ? "Q" : "A";
       const tokenCode = `${prefix}-${tokenCounter}`;
 
+      let splitBill: SplitBillSummary | undefined;
+      if (input.splitBill) {
+        const sharesByMember = computeAuthoritativeSplitShares({
+          mode: input.splitBill.mode,
+          members: input.splitBill.members,
+          lines,
+          assignments: input.splitBill.assignments ?? {},
+          totalPaise,
+        });
+        splitBill = {
+          mode: input.splitBill.mode,
+          shares: input.splitBill.members.map((m) => ({
+            id: m.id,
+            name: m.name,
+            studentId: m.studentId?.toUpperCase(),
+            amountPaise: sharesByMember.get(m.id) ?? 0,
+            paymentMethod: m.paymentMethod,
+            cardLast4: m.cardLast4,
+            paid: m.paid,
+          })),
+        };
+      }
+
       // Build the order first so the crowd calculation includes it,
       // giving the customer an accurate estimated wait time.
       const newOrder: Order = {
@@ -202,6 +242,7 @@ export function createCanteenStore(seed?: {
           unitPricePaise: line.menuItem.pricePaise,
           isQuickGrab: line.menuItem.isQuickGrab,
         })),
+        ...(splitBill ? { splitBill } : {}),
         idempotencyKey: input.idempotencyKey,
         createdAt: new Date().toISOString(),
       };

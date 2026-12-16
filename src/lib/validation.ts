@@ -5,6 +5,32 @@ export const OrderItemInputSchema = z.object({
   quantity: z.number().int().min(1).max(20),
 });
 
+export const PaymentMethodSchema = z.enum([
+  "card",
+  "campus_wallet",
+  "upi",
+  "counter_pay",
+]);
+
+export const SplitBillMemberInputSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1).max(60),
+  studentId: z.string().trim().max(30).optional(),
+  paymentMethod: PaymentMethodSchema,
+  cardLast4: z
+    .string()
+    .regex(/^\d{4}$/, "Enter last 4 digits of card")
+    .optional(),
+  paid: z.boolean(),
+});
+
+export const SplitBillInputSchema = z.object({
+  mode: z.enum(["equal", "by_item"]),
+  members: z.array(SplitBillMemberInputSchema).min(2).max(12),
+  /** Map of menuItemId -> memberId for "by_item" mode; unassigned items split evenly. */
+  assignments: z.record(z.string(), z.string()).optional(),
+});
+
 export const CreateOrderSchema = z.object({
   studentName: z.string().trim().min(2, "Enter your name").max(60),
   studentId: z
@@ -13,8 +39,9 @@ export const CreateOrderSchema = z.object({
     .min(3, "Enter your TIU Roll / Student ID")
     .max(30),
   slotId: z.string().min(1, "Select a pickup break slot"),
-  paymentMethod: z.enum(["campus_wallet", "upi", "counter_pay"]),
+  paymentMethod: PaymentMethodSchema,
   items: z.array(OrderItemInputSchema).min(1, "Cart cannot be empty").max(25),
+  splitBill: SplitBillInputSchema.optional(),
   idempotencyKey: z.string().trim().min(4).max(100).optional(),
 });
 

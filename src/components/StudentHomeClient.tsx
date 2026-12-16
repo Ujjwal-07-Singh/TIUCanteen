@@ -6,19 +6,23 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Coffee,
   Lock,
   RotateCcw,
   Search,
   Sparkles,
   Ticket,
+  Utensils,
   Zap,
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
 import { CrowdMeter } from "@/components/CrowdMeter";
 import { MenuCard } from "@/components/MenuCard";
 import {
+  BEVERAGE_CATEGORIES,
   filterMenuItems,
-  MENU_CATEGORY_ORDER,
+  FOOD_CATEGORIES,
+  getMenuSection,
   summarizeMenuCategories,
 } from "@/lib/menu-filter";
 import { formatPricePaise } from "@/lib/pricing";
@@ -28,8 +32,10 @@ import type {
   DietaryTag,
   MenuCategory,
   MenuItem,
+  MenuSection,
 } from "@/types/canteen";
 
+type SectionFilter = "ALL" | MenuSection;
 type CategoryFilter = "ALL" | "QUICK_GRAB" | MenuCategory;
 type DietaryFilter = "ALL" | DietaryTag;
 type SortMode = "popular" | "price_asc" | "fastest";
@@ -57,6 +63,7 @@ export function StudentHomeClient({
   } = useCart();
 
   const [search, setSearch] = useState("");
+  const [section, setSection] = useState<SectionFilter>("ALL");
   const [category, setCategory] = useState<CategoryFilter>("ALL");
   const [dietary, setDietary] = useState<DietaryFilter>("ALL");
   const [underSixtyOnly, setUnderSixtyOnly] = useState(false);
@@ -72,16 +79,27 @@ export function StudentHomeClient({
     [overview.menu]
   );
 
+  const foodCount = useMemo(
+    () => overview.menu.filter((m) => getMenuSection(m.category) === "food").length,
+    [overview.menu]
+  );
+  const beverageCount = useMemo(
+    () =>
+      overview.menu.filter((m) => getMenuSection(m.category) === "beverage").length,
+    [overview.menu]
+  );
+
   const filteredMenu = useMemo(
     () =>
       filterMenuItems(overview.menu, {
         q: search,
+        section,
         category,
         dietary,
         maxPriceRupees: underSixtyOnly ? 60 : undefined,
         sortBy,
       }),
-    [overview.menu, search, category, dietary, underSixtyOnly, sortBy]
+    [overview.menu, search, section, category, dietary, underSixtyOnly, sortBy]
   );
 
   const groupedSections = useMemo(() => {
@@ -89,18 +107,28 @@ export function StudentHomeClient({
       category === "ALL" && !search.trim() && !underSixtyOnly && dietary === "ALL";
     if (!showGrouped) return null;
 
-    const byCat = new Map<MenuCategory, MenuItem[]>();
-    for (const cat of MENU_CATEGORY_ORDER) {
-      byCat.set(cat, []);
-    }
-    for (const item of filteredMenu) {
-      byCat.get(item.category)?.push(item);
-    }
-    return MENU_CATEGORY_ORDER.map((cat) => ({
-      category: cat,
-      items: byCat.get(cat) ?? [],
-    })).filter((g) => g.items.length > 0);
-  }, [category, search, underSixtyOnly, dietary, filteredMenu]);
+    const buildGroups = (cats: MenuCategory[]) => {
+      const byCat = new Map<MenuCategory, MenuItem[]>();
+      for (const cat of cats) byCat.set(cat, []);
+      for (const item of filteredMenu) {
+        byCat.get(item.category)?.push(item);
+      }
+      return cats
+        .map((cat) => ({ category: cat, items: byCat.get(cat) ?? [] }))
+        .filter((g) => g.items.length > 0);
+    };
+
+    return {
+      beverages:
+        section === "ALL" || section === "beverage"
+          ? buildGroups(BEVERAGE_CATEGORIES)
+          : [],
+      food:
+        section === "ALL" || section === "food"
+          ? buildGroups(FOOD_CATEGORIES)
+          : [],
+    };
+  }, [section, category, search, underSixtyOnly, dietary, filteredMenu]);
 
   const activeStudentOrder = useMemo(() => {
     const liveIds = new Map(overview.orders.map((o) => [o.id, o]));
@@ -291,8 +319,56 @@ export function StudentHomeClient({
         </div>
       </section>
 
-      {/* Sticky Search & Category Navigation */}
+      {/* Sticky Search, Food vs Beverages Switcher & Category Navigation */}
       <section className="space-y-4">
+        {/* Distinct Food vs Beverages Master Switcher */}
+        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setSection("ALL");
+              setCategory("ALL");
+            }}
+            className={`min-h-[44px] rounded-xl px-3 text-xs font-extrabold transition sm:text-sm ${
+              section === "ALL"
+                ? "bg-tiu-navy text-white shadow-sm"
+                : "text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            All ({overview.menu.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSection("food");
+              setCategory("ALL");
+            }}
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition sm:text-sm ${
+              section === "food"
+                ? "bg-amber-500 text-tiu-navy shadow-sm"
+                : "text-slate-700 hover:bg-amber-50"
+            }`}
+          >
+            <Utensils className="h-4 w-4" />
+            Food ({foodCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSection("beverage");
+              setCategory("ALL");
+            }}
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition sm:text-sm ${
+              section === "beverage"
+                ? "bg-sky-600 text-white shadow-sm"
+                : "text-slate-700 hover:bg-sky-50"
+            }`}
+          >
+            <Coffee className="h-4 w-4" />
+            Beverages ({beverageCount})
+          </button>
+        </div>
+
         <div className="sticky top-[61px] z-20 -mx-4 border-y border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur-md">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
@@ -380,24 +456,26 @@ export function StudentHomeClient({
             >
               Under ₹60
             </button>
-            {categorySummaries.map((cs) => (
-              <button
-                key={cs.category}
-                type="button"
-                onClick={() => setCategory(cs.category)}
-                className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
-                  category === cs.category
-                    ? "bg-tiu-navy text-white shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300"
-                }`}
-              >
-                {cs.category} ({cs.totalCount})
-              </button>
-            ))}
+            {categorySummaries
+              .filter((cs) => section === "ALL" || cs.section === section)
+              .map((cs) => (
+                <button
+                  key={cs.category}
+                  type="button"
+                  onClick={() => setCategory(cs.category)}
+                  className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
+                    category === cs.category
+                      ? "bg-tiu-navy text-white shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                  }`}
+                >
+                  {cs.category} ({cs.totalCount})
+                </button>
+              ))}
           </div>
         </div>
 
-        {/* Menu Display: Sectioned when viewing All, Flat Grid when filtered */}
+        {/* Menu Display: Separated Beverages & Food Sections */}
         {filteredMenu.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
             No items match your current filter.{" "}
@@ -405,6 +483,7 @@ export function StudentHomeClient({
               type="button"
               onClick={() => {
                 setSearch("");
+                setSection("ALL");
                 setCategory("ALL");
                 setDietary("ALL");
                 setUnderSixtyOnly(false);
@@ -415,38 +494,112 @@ export function StudentHomeClient({
             </button>
           </div>
         ) : groupedSections ? (
-          <div className="space-y-8">
-            {groupedSections.map((group) => (
-              <div key={group.category} className="space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
-                    {group.category}{" "}
-                    <span className="text-xs font-semibold text-slate-500">
-                      ({group.items.length})
-                    </span>
-                  </h2>
+          <div className="space-y-10">
+            {/* Separate Beverages Section */}
+            {groupedSections.beverages.length > 0 && (
+              <div className="space-y-4 rounded-3xl border border-sky-200 bg-sky-50/50 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-white">
+                      <Coffee className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-extrabold text-slate-900">
+                        Campus Beverages &amp; Mocktails
+                      </h2>
+                      <p className="text-xs text-slate-600">
+                        Quick-grab tea, coffee, lassi, chaas &amp; mocktails
+                      </p>
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setCategory(group.category)}
-                    className="text-xs font-bold text-tiu-blue hover:underline"
+                    onClick={() => setSection("beverage")}
+                    className="text-xs font-bold text-sky-700 hover:underline"
                   >
-                    Filter only →
+                    Beverages only →
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.items.map((item) => (
-                    <MenuCard
-                      key={item.id}
-                      item={item}
-                      quantity={quantityById.get(item.id) ?? 0}
-                      onAdd={() => addItem(item)}
-                      onDecrement={() => decrementItem(item.id)}
-                    />
-                  ))}
-                </div>
+                {groupedSections.beverages.map((group) => (
+                  <div
+                    key={group.category}
+                    className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                  >
+                    {group.items.map((item) => (
+                      <MenuCard
+                        key={item.id}
+                        item={item}
+                        quantity={quantityById.get(item.id) ?? 0}
+                        onAdd={() => addItem(item)}
+                        onDecrement={() => decrementItem(item.id)}
+                      />
+                    ))}
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
+
+            {/* Separate Food Section */}
+            {groupedSections.food.length > 0 && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-tiu-navy">
+                      <Utensils className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-extrabold text-slate-900">
+                        Campus Food Menu
+                      </h2>
+                      <p className="text-xs text-slate-600">
+                        Maggi, Rolls, Starters, Biryani, North Indian &amp;
+                        Desserts
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSection("food")}
+                    className="text-xs font-bold text-amber-900 hover:underline"
+                  >
+                    Food only →
+                  </button>
+                </div>
+
+                {groupedSections.food.map((group) => (
+                  <div key={group.category} className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                      <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                        {group.category}{" "}
+                        <span className="text-xs font-semibold text-slate-500">
+                          ({group.items.length})
+                        </span>
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setCategory(group.category)}
+                        className="text-xs font-bold text-tiu-blue hover:underline"
+                      >
+                        Filter only →
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {group.items.map((item) => (
+                        <MenuCard
+                          key={item.id}
+                          item={item}
+                          quantity={quantityById.get(item.id) ?? 0}
+                          onAdd={() => addItem(item)}
+                          onDecrement={() => decrementItem(item.id)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -483,8 +636,8 @@ export function StudentHomeClient({
               </div>
               <div className="text-[11px] text-slate-300">
                 {isAllQuickGrab
-                  ? "⚡ Quick-Grab Express Lane ready"
-                  : "Tap to review tray & confirm slot"}
+                  ? "⚡ Quick-Grab Express • Split Bill & Card Pay ready"
+                  : "Tap to confirm slot, split bill or pay by card"}
               </div>
             </div>
 

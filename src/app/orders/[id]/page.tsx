@@ -232,6 +232,55 @@ export default function OrderTrackerPage() {
           <span>Total Paid</span>
           <span>{formatPricePaise(order.totalPaise)}</span>
         </div>
+
+        {order.splitBill && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                Group Split Bill (
+                {order.splitBill.mode === "equal" ? "Equal" : "By Item"})
+              </span>
+              <span className="text-xs font-bold text-slate-500">
+                {order.splitBill.shares.filter((s) => s.paid).length}/
+                {order.splitBill.shares.length} paid
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {order.splitBill.shares.map((share) => (
+                <div
+                  key={share.id}
+                  className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs shadow-sm"
+                >
+                  <div>
+                    <span className="font-bold text-slate-900">
+                      {share.name}
+                    </span>
+                    <span className="ml-2 uppercase text-slate-500">
+                      •{" "}
+                      {share.paymentMethod === "card"
+                        ? `Card •••• ${share.cardLast4 ?? "4242"}`
+                        : share.paymentMethod.replace("_", " ")}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-slate-900">
+                      {formatPricePaise(share.amountPaise)}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        share.paid
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-amber-100 text-amber-900"
+                      }`}
+                    >
+                      {share.paid ? "Paid ✓" : "Due"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

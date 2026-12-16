@@ -2,6 +2,8 @@ export type UserRole = "student" | "staff" | "admin";
 
 export type DietaryTag = "veg" | "non_veg" | "vegan";
 
+export type MenuSection = "food" | "beverage";
+
 export type MenuCategory =
   | "Beverages & Mocktails"
   | "Maggi & Combos"
@@ -18,7 +20,24 @@ export type OrderStatus =
   | "picked_up"
   | "cancelled";
 
-export type PaymentMethod = "campus_wallet" | "upi" | "counter_pay";
+export type PaymentMethod = "card" | "campus_wallet" | "upi" | "counter_pay";
+
+export type SplitBillMode = "equal" | "by_item";
+
+export interface SplitBillMemberShare {
+  id: string;
+  name: string;
+  studentId?: string;
+  amountPaise: number;
+  paymentMethod: PaymentMethod;
+  cardLast4?: string;
+  paid: boolean;
+}
+
+export interface SplitBillSummary {
+  mode: SplitBillMode;
+  shares: SplitBillMemberShare[];
+}
 
 export type CrowdLevel = "Quiet" | "Moderate" | "Busy" | "Peak Rush";
 
@@ -73,6 +92,7 @@ export interface Order {
   totalPaise: number;
   estimatedWaitMins: number;
   items: OrderItem[];
+  splitBill?: SplitBillSummary;
   idempotencyKey?: string;
   createdAt: string;
   readyAt?: string;

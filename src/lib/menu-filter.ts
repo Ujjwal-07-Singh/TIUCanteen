@@ -1,7 +1,13 @@
-import type { DietaryTag, MenuCategory, MenuItem } from "@/types/canteen";
+import type {
+  DietaryTag,
+  MenuCategory,
+  MenuItem,
+  MenuSection,
+} from "@/types/canteen";
 
 export interface MenuFilterParams {
   q?: string;
+  section?: MenuSection | "ALL";
   category?: MenuCategory | "ALL" | "QUICK_GRAB";
   dietary?: DietaryTag | "ALL";
   quickGrabOnly?: boolean;
@@ -10,8 +16,7 @@ export interface MenuFilterParams {
   sortBy?: "popular" | "price_asc" | "fastest";
 }
 
-export const MENU_CATEGORY_ORDER: MenuCategory[] = [
-  "Beverages & Mocktails",
+export const FOOD_CATEGORIES: MenuCategory[] = [
   "Maggi & Combos",
   "Rolls, Frankies & Pao",
   "Appetizers & Starters",
@@ -19,6 +24,17 @@ export const MENU_CATEGORY_ORDER: MenuCategory[] = [
   "North Indian & Breads",
   "Desserts",
 ];
+
+export const BEVERAGE_CATEGORIES: MenuCategory[] = ["Beverages & Mocktails"];
+
+export const MENU_CATEGORY_ORDER: MenuCategory[] = [
+  ...FOOD_CATEGORIES,
+  ...BEVERAGE_CATEGORIES,
+];
+
+export function getMenuSection(category: MenuCategory): MenuSection {
+  return BEVERAGE_CATEGORIES.includes(category) ? "beverage" : "food";
+}
 
 /**
  * Shared filter & sort for both GET /api/menu and client-side instant browsing.
@@ -37,6 +53,13 @@ export function filterMenuItems(
     if (params.availableOnly && (!item.isAvailable || item.dailyStock <= 0)) {
       return false;
     }
+    if (
+      params.section &&
+      params.section !== "ALL" &&
+      getMenuSection(item.category) !== params.section
+    ) {
+      return false;
+    }
     if (params.quickGrabOnly && !item.isQuickGrab) {
       return false;
     }
@@ -51,7 +74,11 @@ export function filterMenuItems(
     ) {
       return false;
     }
-    if (params.dietary && params.dietary !== "ALL" && item.dietaryTag !== params.dietary) {
+    if (
+      params.dietary &&
+      params.dietary !== "ALL" &&
+      item.dietaryTag !== params.dietary
+    ) {
       return false;
     }
     if (maxPaise !== null && item.pricePaise > maxPaise) {
@@ -88,6 +115,7 @@ export function summarizeMenuCategories(menu: MenuItem[]) {
     ).length;
     return {
       category,
+      section: getMenuSection(category),
       totalCount: items.length,
       availableCount,
     };
