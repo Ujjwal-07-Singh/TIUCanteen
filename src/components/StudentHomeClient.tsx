@@ -2,15 +2,25 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Search, Ticket } from "lucide-react";
+import {
+  ArrowRight,
+  RotateCcw,
+  Search,
+  SearchX,
+  SlidersHorizontal,
+  Ticket,
+  X,
+} from "lucide-react";
 import { useCart } from "@/components/CartContext";
 import { CategoryCards } from "@/components/CategoryCards";
 import { CrowdMeter } from "@/components/CrowdMeter";
 import { MenuCard } from "@/components/MenuCard";
 import {
   filterMenuItems,
+  PRICE_RANGE_PRESETS,
   summarizeBrowseCategories,
   type BrowseCategoryId,
+  type MenuSortOption,
 } from "@/lib/menu-filter";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
@@ -21,7 +31,15 @@ import { AnnouncementsBar } from "@/components/AnnouncementsBar";
 import type { CanteenOverview, DietaryTag } from "@/types/canteen";
 
 type DietaryFilter = "ALL" | DietaryTag;
-type SortMode = "popular" | "price_asc" | "fastest";
+const QUICK_SEARCH_KEYWORDS = [
+  "Maggi",
+  "Biryani",
+  "Roll",
+  "Fish",
+  "Paneer",
+  "Chai",
+  "Dessert",
+] as const;
 
 export function StudentHomeClient({
   initialOverview,
@@ -45,8 +63,48 @@ export function StudentHomeClient({
   const [search, setSearch] = useState("");
   const [browseCategory, setBrowseCategory] = useState<BrowseCategoryId>("ALL");
   const [quickGrabOnly, setQuickGrabOnly] = useState(false);
+  const [availableOnly, setAvailableOnly] = useState(false);
   const [dietary, setDietary] = useState<DietaryFilter>("ALL");
-  const [sortBy, setSortBy] = useState<SortMode>("popular");
+  const [minPriceInput, setMinPriceInput] = useState("");
+  const [maxPriceInput, setMaxPriceInput] = useState("");
+  const [sortBy, setSortBy] = useState<MenuSortOption>("popular");
+
+  const parsedMinPrice =
+    minPriceInput.trim() === "" ? undefined : Number(minPriceInput);
+  const parsedMaxPrice =
+    maxPriceInput.trim() === "" ? undefined : Number(maxPriceInput);
+  const isInvalidPriceRange =
+    typeof parsedMinPrice === "number" &&
+    typeof parsedMaxPrice === "number" &&
+    Number.isFinite(parsedMinPrice) &&
+    Number.isFinite(parsedMaxPrice) &&
+    parsedMinPrice > parsedMaxPrice;
+
+  const hasActiveFilters =
+    search.trim() !== "" ||
+    browseCategory !== "ALL" ||
+    quickGrabOnly ||
+    availableOnly ||
+    dietary !== "ALL" ||
+    minPriceInput.trim() !== "" ||
+    maxPriceInput.trim() !== "" ||
+    sortBy !== "popular";
+
+  function clearAllFilters() {
+    setSearch("");
+    setBrowseCategory("ALL");
+    setQuickGrabOnly(false);
+    setAvailableOnly(false);
+    setDietary("ALL");
+    setMinPriceInput("");
+    setMaxPriceInput("");
+    setSortBy("popular");
+  }
+
+  function applyPricePreset(min?: number, max?: number) {
+    setMinPriceInput(typeof min === "number" ? String(min) : "");
+    setMaxPriceInput(typeof max === "number" ? String(max) : "");
+  }
 
   const quantityById = useMemo(
     () => new Map(cart.map((c) => [c.menuItemId, c.quantity])),
@@ -67,10 +125,27 @@ export function StudentHomeClient({
         q: search,
         browseCategory,
         quickGrabOnly,
+        availableOnly,
         dietary,
+        minPriceRupees: Number.isFinite(parsedMinPrice)
+          ? parsedMinPrice
+          : undefined,
+        maxPriceRupees: Number.isFinite(parsedMaxPrice)
+          ? parsedMaxPrice
+          : undefined,
         sortBy,
       }),
-    [overview.menu, search, browseCategory, quickGrabOnly, dietary, sortBy]
+    [
+      overview.menu,
+      search,
+      browseCategory,
+      quickGrabOnly,
+      availableOnly,
+      dietary,
+      parsedMinPrice,
+      parsedMaxPrice,
+      sortBy,
+    ]
   );
 
   const activeStudentOrder = useMemo(() => {
@@ -214,18 +289,22 @@ export function StudentHomeClient({
       {/* Announcements & Opening Hours */}
       <AnnouncementsBar />
 
-      {/* Menu Controls */}
-      <section className="py-8 px-6 sm:px-8 lg:px-12 space-y-6">
+      {/* Menu Controls & Food Discovery System */}
+      <section id="menu" className="py-8 px-6 sm:px-8 lg:px-12 space-y-6">
         <div className="max-w-6xl mx-auto space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-2">
+              <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-1.5">
                 Canteen Menu &amp; Price List
               </h2>
-              <p className="text-slate-600">
+              <p className="text-sm text-slate-600">
                 Showing{" "}
                 <span className="font-bold text-slate-900">
                   {filteredMenu.length}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-slate-700">
+                  {overview.menu.length}
                 </span>{" "}
                 {filteredMenu.length === 1 ? "item" : "items"} in{" "}
                 <span className="font-bold text-tiu-navy">
@@ -235,29 +314,234 @@ export function StudentHomeClient({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-64 sm:flex-initial">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-800 transition hover:bg-rose-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Clear Filters
+              </button>
+            )}
+          </div>
+
+          {/* Prominent Search & Multi-Filter Control Panel */}
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            {/* Search Input + Quick Sort */}
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                 <input
                   type="search"
+                  aria-label="Search food items"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search snacks, chai, meals..."
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-tiu-navy focus:ring-2 focus:ring-tiu-navy/15"
+                  placeholder="Search your favourite food..."
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-11 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-tiu-navy focus:bg-white focus:ring-2 focus:ring-tiu-navy/15"
                 />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
 
-              <select
-                aria-label="Sort menu"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-tiu-navy"
-              >
-                <option value="popular">Sort: Popular</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="fastest">Fastest Prep</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal
+                  className="h-4 w-4 shrink-0 text-slate-500"
+                  aria-hidden="true"
+                />
+                <select
+                  aria-label="Sort menu"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as MenuSortOption)}
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 outline-none focus:border-tiu-navy md:w-48"
+                >
+                  <option value="popular">Sort: Popular</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  <option value="fastest">Fastest Prep</option>
+                </select>
+              </div>
             </div>
+
+            {/* Popular Search Keyword Chips */}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-semibold text-slate-500 mr-1">
+                Quick search:
+              </span>
+              {QUICK_SEARCH_KEYWORDS.map((kw) => {
+                const active =
+                  search.trim().toLowerCase() === kw.toLowerCase();
+                return (
+                  <button
+                    key={kw}
+                    type="button"
+                    onClick={() => setSearch(active ? "" : kw)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? "bg-tiu-navy text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {kw}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Dietary + Speed & Availability Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Diet:
+                </span>
+                {(
+                  [
+                    { id: "ALL", label: "All", dot: null },
+                    { id: "veg", label: "Veg", dot: "bg-emerald-600" },
+                    { id: "non_veg", label: "Non-Veg", dot: "bg-rose-600" },
+                    { id: "vegan", label: "Vegan", dot: "bg-teal-600" },
+                  ] as const
+                ).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    aria-pressed={dietary === d.id}
+                    onClick={() => setDietary(d.id)}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                      dietary === d.id
+                        ? "bg-slate-900 text-white shadow-sm"
+                        : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {d.dot && (
+                      <span
+                        className={`h-2 w-2 rounded-full ${d.dot}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  aria-pressed={quickGrabOnly}
+                  onClick={() => setQuickGrabOnly((v) => !v)}
+                  className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition ${
+                    quickGrabOnly
+                      ? "bg-amber-400 text-tiu-navy shadow-sm ring-2 ring-amber-500/40"
+                      : "border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100"
+                  }`}
+                >
+                  ⚡ Quick-Grab (1–2 min)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={availableOnly}
+                  onClick={() => setAvailableOnly((v) => !v)}
+                  className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition ${
+                    availableOnly
+                      ? "bg-emerald-700 text-white shadow-sm"
+                      : "border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                  }`}
+                >
+                  In Stock Only
+                </button>
+              </div>
+            </div>
+
+            {/* Price Range Filter Row */}
+            <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Price:
+                </span>
+                {PRICE_RANGE_PRESETS.map((preset) => {
+                  const presetMin =
+                    typeof preset.minPriceRupees === "number"
+                      ? String(preset.minPriceRupees)
+                      : "";
+                  const presetMax =
+                    typeof preset.maxPriceRupees === "number"
+                      ? String(preset.maxPriceRupees)
+                      : "";
+                  const isActive =
+                    minPriceInput === presetMin && maxPriceInput === presetMax;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() =>
+                        applyPricePreset(
+                          preset.minPriceRupees,
+                          preset.maxPriceRupees
+                        )
+                      }
+                      className={`min-h-[36px] rounded-xl px-3 text-xs font-bold transition ${
+                        isActive
+                          ? "bg-tiu-navy text-white shadow-sm"
+                          : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-semibold text-slate-500">Custom ₹:</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  inputMode="numeric"
+                  aria-label="Minimum price in rupees"
+                  value={minPriceInput}
+                  onChange={(e) => setMinPriceInput(e.target.value)}
+                  placeholder="Min ₹"
+                  className="min-h-[36px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 outline-none focus:border-tiu-navy"
+                />
+                <span className="text-slate-400">–</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  inputMode="numeric"
+                  aria-label="Maximum price in rupees"
+                  value={maxPriceInput}
+                  onChange={(e) => setMaxPriceInput(e.target.value)}
+                  placeholder="Max ₹"
+                  className="min-h-[36px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 outline-none focus:border-tiu-navy"
+                />
+              </div>
+            </div>
+
+            {isInvalidPriceRange && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                Minimum price (₹{parsedMinPrice}) is higher than maximum price
+                (₹{parsedMaxPrice}). Adjust one bound or{" "}
+                <button
+                  type="button"
+                  onClick={() => applyPricePreset(undefined, undefined)}
+                  className="underline font-extrabold"
+                >
+                  clear price filter
+                </button>
+                .
+              </div>
+            )}
           </div>
 
           {/* Visual Food Category Cards */}
@@ -267,62 +551,40 @@ export function StudentHomeClient({
             onSelect={setBrowseCategory}
           />
 
-          {/* Quick-Grab & Dietary Filter Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <button
-              type="button"
-              aria-pressed={quickGrabOnly}
-              onClick={() => setQuickGrabOnly((v) => !v)}
-              className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition ${
-                quickGrabOnly
-                  ? "bg-amber-400 text-tiu-navy shadow-sm ring-2 ring-amber-500/40"
-                  : "border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100"
-              }`}
-            >
-              ⚡ Quick-Grab Only (1–2 min)
-            </button>
-
-            <div className="flex gap-1.5">
-              {(
-                [
-                  { id: "ALL", label: "All" },
-                  { id: "veg", label: "Veg" },
-                  { id: "vegan", label: "Vegan" },
-                  { id: "non_veg", label: "Non-Veg" },
-                ] as const
-              ).map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setDietary(d.id)}
-                  className={`min-h-[36px] rounded-lg px-2.5 text-xs font-semibold transition ${
-                    dietary === d.id
-                      ? "bg-slate-900 text-white"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Menu Grid */}
+          {/* Menu Grid or Helpful Empty State */}
           {filteredMenu.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-600">
-              No menu items match your filters.{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setBrowseCategory("ALL");
-                  setQuickGrabOnly(false);
-                  setDietary("ALL");
-                }}
-                className="font-bold text-tiu-blue underline ml-2"
-              >
-                Reset filters
-              </button>
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm sm:p-12">
+              <SearchX className="mx-auto h-10 w-10 text-slate-400" />
+              <h3 className="mt-3 text-lg font-extrabold text-slate-900">
+                {search.trim()
+                  ? `No dishes found for "${search.trim()}"`
+                  : "No food items match your selected filters"}
+              </h3>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
+                Try another keyword (like <strong>Maggi</strong>,{" "}
+                <strong>Biryani</strong>, <strong>Roll</strong>, or{" "}
+                <strong>Coffee</strong>), widen your price range, or switch back
+                to <strong>All Items</strong>.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                {search.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                  >
+                    Clear Search Text
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-tiu-navy px-5 text-xs font-extrabold text-white hover:bg-tiu-blue"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Clear All Filters
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

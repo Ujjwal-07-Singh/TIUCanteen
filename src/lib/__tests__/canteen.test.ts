@@ -593,4 +593,63 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       expect(fs.existsSync(fullPath)).toBe(true);
     }
   });
+
+  it("supports keyword search, Veg/Non-Veg + category + price range filtering, and High-to-Low sorting together", () => {
+    // Keyword search ("chinese noodles") + dietary non_veg + price range
+    const chineseQuick = filterMenuItems(INITIAL_MENU, {
+      q: "chinese",
+      browseCategory: "chinese",
+      dietary: "non_veg",
+      minPriceRupees: 80,
+      maxPriceRupees: 250,
+    });
+    expect(chineseQuick.length).toBeGreaterThan(0);
+    expect(
+      chineseQuick.every(
+        (m) =>
+          m.dietaryTag === "non_veg" &&
+          m.pricePaise >= 8000 &&
+          m.pricePaise <= 25000
+      )
+    ).toBe(true);
+
+    // Veg filter includes both veg and vegan items within category + price range
+    const vegSnacksUnder150 = filterMenuItems(INITIAL_MENU, {
+      browseCategory: "snacks",
+      dietary: "veg",
+      maxPriceRupees: 150,
+      sortBy: "price_asc",
+    });
+    expect(vegSnacksUnder150.length).toBeGreaterThan(0);
+    expect(
+      vegSnacksUnder150.every(
+        (m) =>
+          (m.dietaryTag === "veg" || m.dietaryTag === "vegan") &&
+          m.pricePaise <= 15000
+      )
+    ).toBe(true);
+    for (let i = 1; i < vegSnacksUnder150.length; i++) {
+      expect(vegSnacksUnder150[i].pricePaise).toBeGreaterThanOrEqual(
+        vegSnacksUnder150[i - 1].pricePaise
+      );
+    }
+
+    // Price: High to Low sorting across available items
+    const mealsDesc = filterMenuItems(INITIAL_MENU, {
+      browseCategory: "meals",
+      availableOnly: true,
+      sortBy: "price_desc",
+    });
+    expect(mealsDesc.length).toBeGreaterThan(1);
+    for (let i = 1; i < mealsDesc.length; i++) {
+      expect(mealsDesc[i].pricePaise).toBeLessThanOrEqual(
+        mealsDesc[i - 1].pricePaise
+      );
+    }
+
+    // Non-matching search cleanly returns empty list
+    expect(
+      filterMenuItems(INITIAL_MENU, { q: "sushi-xyz-nonexistent" })
+    ).toEqual([]);
+  });
 });

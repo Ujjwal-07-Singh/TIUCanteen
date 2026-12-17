@@ -73,6 +73,33 @@ export const BROWSE_CATEGORIES: BrowseCategoryMeta[] = [
   },
 ];
 
+export interface PriceRangePreset {
+  id: string;
+  label: string;
+  minPriceRupees?: number;
+  maxPriceRupees?: number;
+}
+
+export const PRICE_RANGE_PRESETS: PriceRangePreset[] = [
+  { id: "all", label: "All Prices" },
+  { id: "under_60", label: "Under ₹60", maxPriceRupees: 60 },
+  {
+    id: "60_150",
+    label: "₹60 – ₹150",
+    minPriceRupees: 60,
+    maxPriceRupees: 150,
+  },
+  {
+    id: "150_300",
+    label: "₹150 – ₹300",
+    minPriceRupees: 150,
+    maxPriceRupees: 300,
+  },
+  { id: "above_300", label: "Above ₹300", minPriceRupees: 300 },
+];
+
+export type MenuSortOption = "popular" | "price_asc" | "price_desc" | "fastest";
+
 export interface MenuFilterParams {
   q?: string;
   section?: MenuSection | "ALL";
@@ -81,8 +108,9 @@ export interface MenuFilterParams {
   dietary?: DietaryTag | "ALL";
   quickGrabOnly?: boolean;
   availableOnly?: boolean;
+  minPriceRupees?: number;
   maxPriceRupees?: number;
-  sortBy?: "popular" | "price_asc" | "fastest";
+  sortBy?: MenuSortOption;
 }
 
 export const FOOD_CATEGORIES: MenuCategory[] = [
@@ -163,6 +191,49 @@ export function summarizeBrowseCategories(menu: MenuItem[]) {
   }));
 }
 
+const KEYWORD_RULES: Array<{ pattern: RegExp; keywords: string }> = [
+  { pattern: /tea|chai/i, keywords: "chai tea hot drink beverage garam" },
+  { pattern: /coffee/i, keywords: "coffee brew espresso drink beverage" },
+  { pattern: /soft drink|250 ml/i, keywords: "soda cola pepsi coke cold drink bottle beverage" },
+  { pattern: /lassi|chaas/i, keywords: "curd yogurt buttermilk cold drink beverage" },
+  { pattern: /mocktail|deep blue/i, keywords: "mocktail cooler juice mint cold drink beverage" },
+  { pattern: /maggi/i, keywords: "noodles instant snack evening hot" },
+  { pattern: /fried rice|noodles|chilli/i, keywords: "chinese indo-chinese wok hakka gravy combo" },
+  { pattern: /singara|samosa|pakode|chaat|wafers|peanuts|moongphali|papad/i, keywords: "snacks crunchy crispy street food" },
+  { pattern: /roll|frankie|rumali|kathi/i, keywords: "wrap kathi roll paratha fast food" },
+  { pattern: /pao|pav|sandwich/i, keywords: "pav bun bread slider snack toast sandwich" },
+  { pattern: /fish|bhetki|kabiraji/i, keywords: "seafood bengali kolkata cutlet fried fish" },
+  { pattern: /biryani|pulav/i, keywords: "rice dum meal pulao hyderabadi kolkata dinner lunch" },
+  { pattern: /roti|naan|paratha/i, keywords: "bread flatbread tandoor indian side" },
+  { pattern: /dal|masala|kasha|bharta|murgh|jhalfrezi/i, keywords: "curry gravy main course dinner lunch" },
+  { pattern: /gulab|jamun|ice cream|firni/i, keywords: "sweet dessert mithai pudding cold" },
+];
+
+/**
+ * Builds a lowercase search corpus from dish name, description, category,
+ * dietary metadata, and culinary synonyms so students find items by keywords.
+ */
+export function getItemSearchCorpus(item: MenuItem): string {
+  const parts = [item.name, item.description, item.category];
+  if (item.dietaryTag === "veg") {
+    parts.push("veg vegetarian");
+  } else if (item.dietaryTag === "vegan") {
+    parts.push("veg vegetarian vegan plant based");
+  } else {
+    parts.push("non-veg non veg meat");
+  }
+  if (item.isQuickGrab) {
+    parts.push("quick grab express fast instant");
+  }
+  const baseText = `${item.name} ${item.description} ${item.category}`;
+  for (const rule of KEYWORD_RULES) {
+    if (rule.pattern.test(baseText)) {
+      parts.push(rule.keywords);
+    }
+  }
+  return parts.join(" ").toLowerCase();
+}
+
 /**
  * Shared filter & sort for both GET /api/menu and client-side instant browsing.
  */
@@ -170,9 +241,23 @@ export function filterMenuItems(
   menu: MenuItem[],
   params: MenuFilterParams
 ): MenuItem[] {
-  const query = (params.q ?? "").trim().toLowerCase();
+  const tokens = (params.q ?? "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const minPaise =
+    typeof params.minPriceRupees === "number" &&
+    Number.isFinite(params.minPriceRupees) &&
+    params.minPriceRupees > 0
+      ? Math.round(params.minPriceRupees * 100)
+      : null;
+
   const maxPaise =
-    typeof params.maxPriceRupees === "number" && params.maxPriceRupees > 0
+    typeof params.maxPriceRupees === "number" &&
+    Number.isFinite(params.maxPriceRupees) &&
+    params.maxPriceRupees > 0
       ? Math.round(params.maxPriceRupees * 100)
       : null;
 
@@ -207,23 +292,26 @@ export function filterMenuItems(
     ) {
       return false;
     }
-    if (
-      params.dietary &&
-      params.dietary !== "ALL" &&
-      item.dietaryTag !== params.dietary
-    ) {
+    if (params.dietary && params.dietary !== "ALL") {
+      if (params.dietary === "veg") {
+        if (item.dietaryTag !== "veg" && item.dietaryTag !== "vegan") {
+          return false;
+        }
+      } else if (item.dietaryTag !== params.dietary) {
+        return false;
+      }
+    }
+    if (minPaise !== null && item.pricePaise < minPaise) {
       return false;
     }
     if (maxPaise !== null && item.pricePaise > maxPaise) {
       return false;
     }
-    if (
-      query &&
-      !item.name.toLowerCase().includes(query) &&
-      !item.description.toLowerCase().includes(query) &&
-      !item.category.toLowerCase().includes(query)
-    ) {
-      return false;
+    if (tokens.length > 0) {
+      const corpus = getItemSearchCorpus(item);
+      if (!tokens.every((token) => corpus.includes(token))) {
+        return false;
+      }
     }
     return true;
   });
@@ -235,6 +323,7 @@ export function filterMenuItems(
     if (aAvail !== bAvail) return bAvail - aAvail;
 
     if (sortBy === "price_asc") return a.pricePaise - b.pricePaise;
+    if (sortBy === "price_desc") return b.pricePaise - a.pricePaise;
     if (sortBy === "fastest") return a.prepTimeMins - b.prepTimeMins;
     return (b.popular ? 1 : 0) - (a.popular ? 1 : 0);
   });

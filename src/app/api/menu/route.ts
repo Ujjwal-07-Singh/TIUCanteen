@@ -22,6 +22,7 @@ export async function GET(request: Request) {
   const browseParam = searchParams.get("browseCategory");
   const categoryParam = searchParams.get("category");
   const dietaryParam = searchParams.get("dietary");
+  const minPriceRaw = searchParams.get("minPrice");
   const maxPriceRaw = searchParams.get("maxPrice");
   const sortParam = searchParams.get("sort");
 
@@ -39,9 +40,12 @@ export async function GET(request: Request) {
     dietary: (dietaryParam as DietaryTag | "ALL") ?? "ALL",
     quickGrabOnly: searchParams.get("quickGrab") === "true",
     availableOnly: searchParams.get("available") === "true",
+    minPriceRupees: minPriceRaw ? Number(minPriceRaw) : undefined,
     maxPriceRupees: maxPriceRaw ? Number(maxPriceRaw) : undefined,
     sortBy:
-      sortParam === "price_asc" || sortParam === "fastest"
+      sortParam === "price_asc" ||
+      sortParam === "price_desc" ||
+      sortParam === "fastest"
         ? sortParam
         : "popular",
   });
