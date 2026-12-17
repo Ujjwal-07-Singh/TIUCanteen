@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { AlertTriangle, Flame, Minus, Plus } from "lucide-react";
+import { AlertTriangle, Flame } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { CardCartControl } from "@/components/CardCartControl";
 import { useCart } from "@/components/CartContext";
 import { getItemAvailability } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
@@ -23,10 +24,12 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
 
   return (
     <article
-      className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-300 ${
         soldOut
-          ? "border-slate-200 bg-slate-100/80 opacity-70"
-          : "border-slate-200 bg-white shadow-sm hover:border-tiu-blue/30 hover:shadow-md hover:-translate-y-1"
+          ? "border-slate-200 bg-slate-100/80 opacity-75"
+          : quantity > 0
+            ? "border-tiu-navy/50 bg-white shadow-md ring-1 ring-tiu-navy/15"
+            : "border-slate-200 bg-white shadow-sm hover:border-tiu-blue/30 hover:shadow-md hover:-translate-y-1"
       }`}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
@@ -58,73 +61,56 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
           )}
           <AvailabilityBadge item={item} compact />
         </div>
+        <div className="absolute right-3 top-3 flex flex-col items-end gap-1">
+          <span
+            aria-label={`Price ${priceText}`}
+            className="rounded-xl bg-tiu-navy/95 px-2.5 py-1 text-xs font-extrabold text-white shadow-md backdrop-blur-sm"
+          >
+            {priceText}
+          </span>
+          {quantity > 0 && (
+            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
+              {quantity} in cart
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="p-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-          <span className="text-[10px] font-semibold uppercase text-slate-500 tracking-wide">
-            {item.category}
-          </span>
-          <AvailabilityBadge item={item} showStockCount compact />
-        </div>
-        <h3 className="text-base font-bold text-slate-900 mb-1 group-hover:text-tiu-blue transition-colors">
-          {item.name}
-        </h3>
-        <p className="text-xs text-slate-600 line-clamp-2 mb-3">
-          {item.description}
-        </p>
-        {availability.isLimited && (
-          <p className="mb-2.5 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-            <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
-            <span>Limited Stock — only {availability.remainingStock} left</span>
-          </p>
-        )}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-1">
-            <span className="font-bold text-slate-900">{priceText}</span>
-            <span className="text-xs text-slate-500">{item.prepTimeMins} min prep</span>
+      <div className="flex flex-1 flex-col justify-between p-4">
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-[10px] font-semibold uppercase text-slate-500 tracking-wide">
+              {item.category}
+            </span>
+            <AvailabilityBadge item={item} showStockCount compact />
           </div>
-          {soldOut ? (
-            <button
-              type="button"
-              disabled
-              className="flex min-h-[40px] cursor-not-allowed items-center justify-center rounded-xl bg-slate-200 px-3 text-xs font-bold text-slate-500"
-            >
-              Sold Out
-            </button>
-          ) : quantity > 0 ? (
-            <div className="inline-flex min-h-[40px] items-center rounded-xl border border-tiu-navy bg-tiu-navy/5">
-              <button
-                type="button"
-                aria-label={`Decrease quantity of ${item.name}`}
-                onClick={() => decrementItem(item.id)}
-                className="flex h-[40px] w-[34px] items-center justify-center rounded-l-xl text-tiu-navy hover:bg-tiu-navy/10"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <span className="min-w-[22px] text-center text-xs font-extrabold text-tiu-navy">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                aria-label={`Increase quantity of ${item.name}`}
-                disabled={quantity >= item.dailyStock}
-                onClick={() => addItem(item)}
-                className="flex h-[40px] w-[34px] items-center justify-center rounded-r-xl text-tiu-navy hover:bg-tiu-navy/10 disabled:opacity-40"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => addItem(item)}
-              className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-tiu-navy px-3 text-xs font-bold text-white transition-colors hover:bg-tiu-blue"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </button>
+          <h3 className="text-base font-bold text-slate-900 mb-1 group-hover:text-tiu-blue transition-colors">
+            {item.name}
+          </h3>
+          <p className="text-xs text-slate-600 line-clamp-2 mb-3">
+            {item.description}
+          </p>
+          {availability.isLimited && (
+            <p className="mb-2.5 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+              <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>Limited Stock — only {availability.remainingStock} left</span>
+            </p>
           )}
+        </div>
+        <div className="mt-2 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+          <div>
+            <div className="font-extrabold text-slate-900">{priceText}</div>
+            <div className="text-[11px] text-slate-500">
+              ~{item.prepTimeMins} min prep
+            </div>
+          </div>
+          <CardCartControl
+            item={item}
+            quantity={quantity}
+            onAdd={() => addItem(item)}
+            onDecrement={() => decrementItem(item.id)}
+            compact
+          />
         </div>
       </div>
     </article>

@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { AlertTriangle, Minus, Plus, Timer, UtensilsCrossed, Zap } from "lucide-react";
+import { AlertTriangle, Timer, UtensilsCrossed, Zap } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { CardCartControl } from "@/components/CardCartControl";
 import { getItemAvailability } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import type { DietaryTag, MenuItem } from "@/types/canteen";
@@ -47,10 +48,12 @@ export function MenuCard({
 
   return (
     <article
-      className={`flex flex-col justify-between overflow-hidden rounded-2xl border transition ${
+      className={`group flex flex-col justify-between overflow-hidden rounded-2xl border transition ${
         soldOut
           ? "border-slate-200 bg-slate-100/80 opacity-80"
-          : "border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md"
+          : quantity > 0
+            ? "border-tiu-navy/50 bg-white shadow-md ring-1 ring-tiu-navy/15"
+            : "border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md"
       }`}
     >
       <div>
@@ -83,13 +86,20 @@ export function MenuCard({
             <AvailabilityBadge item={item} compact />
           </div>
 
-          {/* Top-right Prominent Price Tag */}
-          <span
-            aria-label={`Price ${priceBadgeText}`}
-            className="absolute right-3 top-3 rounded-xl bg-tiu-navy/95 px-3 py-1 text-sm font-extrabold text-white shadow-md backdrop-blur-sm"
-          >
-            {priceBadgeText}
-          </span>
+          {/* Top-right Prominent Price & In-Cart Pill */}
+          <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
+            <span
+              aria-label={`Price ${priceBadgeText}`}
+              className="rounded-xl bg-tiu-navy/95 px-3 py-1 text-sm font-extrabold text-white shadow-md backdrop-blur-sm"
+            >
+              {priceBadgeText}
+            </span>
+            {quantity > 0 && (
+              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                {quantity} in cart
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Details */}
@@ -124,67 +134,37 @@ export function MenuCard({
         </div>
       </div>
 
-      <div className="m-4 mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1 font-medium">
-            <Timer className="h-3.5 w-3.5 text-slate-400" />
-            ~{item.prepTimeMins} min
-          </span>
-          <span>•</span>
-          <span
-            className={
-              soldOut
-                ? "font-bold text-rose-700"
-                : availability.isLimited
-                  ? "font-semibold text-amber-700"
-                  : "font-medium text-emerald-700"
-            }
-          >
-            {soldOut ? "Sold Out" : `${availability.remainingStock} left`}
-          </span>
+      <div className="m-4 mt-4 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+        <div className="space-y-0.5">
+          <div className="text-base font-extrabold text-slate-900">
+            {priceBadgeText}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1 font-medium">
+              <Timer className="h-3.5 w-3.5 text-slate-400" />
+              ~{item.prepTimeMins} min
+            </span>
+            <span>•</span>
+            <span
+              className={
+                soldOut
+                  ? "font-bold text-rose-700"
+                  : availability.isLimited
+                    ? "font-semibold text-amber-700"
+                    : "font-medium text-emerald-700"
+              }
+            >
+              {soldOut ? "Sold Out" : `${availability.remainingStock} left`}
+            </span>
+          </div>
         </div>
 
-        {soldOut ? (
-          <button
-            type="button"
-            disabled
-            className="min-h-[44px] cursor-not-allowed rounded-xl bg-slate-200 px-4 text-xs font-bold text-slate-500"
-          >
-            Sold Out
-          </button>
-        ) : quantity > 0 ? (
-          <div className="inline-flex min-h-[44px] items-center rounded-xl border border-tiu-navy bg-tiu-navy/5">
-            <button
-              type="button"
-              aria-label={`Decrease quantity of ${item.name}`}
-              onClick={onDecrement}
-              className="flex h-[44px] w-[40px] items-center justify-center rounded-l-xl text-tiu-navy hover:bg-tiu-navy/10"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-            <span className="min-w-[28px] text-center text-sm font-extrabold text-tiu-navy">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              aria-label={`Increase quantity of ${item.name}`}
-              disabled={quantity >= item.dailyStock}
-              onClick={onAdd}
-              className="flex h-[44px] w-[40px] items-center justify-center rounded-r-xl text-tiu-navy hover:bg-tiu-navy/10 disabled:opacity-40"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-tiu-saffron px-4 text-xs font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" />
-            Add {priceText}
-          </button>
-        )}
+        <CardCartControl
+          item={item}
+          quantity={quantity}
+          onAdd={onAdd}
+          onDecrement={onDecrement}
+        />
       </div>
     </article>
   );
