@@ -20,7 +20,7 @@ const STEPS: Array<{ status: OrderStatus; label: string }> = [
   { status: "pending", label: "Slot Reserved" },
   { status: "preparing", label: "Preparing" },
   { status: "ready", label: "Ready for Pickup" },
-  { status: "picked_up", label: "Picked Up" },
+  { status: "completed", label: "Completed" },
 ];
 
 export default function OrderTrackerPage() {
@@ -53,7 +53,11 @@ export default function OrderTrackerPage() {
             setOrder(payload.order);
             savePlacedOrder(payload.order);
             // Stop polling once the order reaches a terminal state.
-            if (payload.order.status === "picked_up" || payload.order.status === "cancelled") {
+            if (
+              payload.order.status === "completed" ||
+              payload.order.status === "picked_up" ||
+              payload.order.status === "cancelled"
+            ) {
               if (timer) clearInterval(timer);
             }
           }
@@ -103,8 +107,12 @@ export default function OrderTrackerPage() {
     );
   }
 
-  const currentStepIdx = STEPS.findIndex((s) => s.status === order.status);
+  const effectiveStatus: OrderStatus =
+    order.status === "picked_up" ? "completed" : order.status;
+  const currentStepIdx = STEPS.findIndex((s) => s.status === effectiveStatus);
   const isReady = order.status === "ready";
+  const isCompleted =
+    order.status === "completed" || order.status === "picked_up";
   const isCancelled = order.status === "cancelled";
 
   return (
@@ -152,14 +160,18 @@ export default function OrderTrackerPage() {
                 ? `Token ${order.tokenCode} is READY FOR PICKUP at the ${order.isExpress ? "Express" : "Main"} Counter!`
                 : order.status === "preparing"
                   ? "Kitchen is preparing your order now."
-                  : order.status === "picked_up"
-                    ? "Order picked up. Enjoy your break!"
+                  : isCompleted
+                    ? "Order Completed! Collected and verified at the counter."
                     : `Confirmed for break slot ${order.slotLabel}. Wait away from the counter until ready.`}
           </span>
         </div>
       </div>
 
-      <TokenBadge tokenCode={order.tokenCode} isExpress={order.isExpress} />
+      <TokenBadge
+        tokenCode={order.tokenCode}
+        isExpress={order.isExpress}
+        qrToken={order.qrToken}
+      />
 
       {/* Progress Stepper */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

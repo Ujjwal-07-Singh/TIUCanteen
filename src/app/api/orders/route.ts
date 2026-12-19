@@ -18,7 +18,11 @@ export async function GET(request: Request) {
 
   const filtered = orders.filter((order) => {
     if (statusFilter === "active") {
-      if (order.status === "picked_up" || order.status === "cancelled") {
+      if (
+        order.status === "picked_up" ||
+        order.status === "completed" ||
+        order.status === "cancelled"
+      ) {
         return false;
       }
     } else if (statusFilter && order.status !== statusFilter) {

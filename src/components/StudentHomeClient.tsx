@@ -153,7 +153,11 @@ export function StudentHomeClient({
     const liveIds = new Map(overview.orders.map((o) => [o.id, o]));
     for (const saved of recentOrders) {
       const live = liveIds.get(saved.id) ?? saved;
-      if (live.status !== "picked_up" && live.status !== "cancelled") {
+      if (
+        live.status !== "picked_up" &&
+        live.status !== "completed" &&
+        live.status !== "cancelled"
+      ) {
         return live;
       }
     }

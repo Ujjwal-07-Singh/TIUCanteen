@@ -1,16 +1,61 @@
 "use client";
 
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { Check, Copy, QrCode } from "lucide-react";
 import { buildTokenMatrix } from "@/lib/qr";
 
 export function TokenBadge({
   tokenCode,
   isExpress,
+  qrToken,
   showQr = true,
 }: {
   tokenCode: string;
   isExpress: boolean;
+  qrToken?: string;
   showQr?: boolean;
 }) {
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!showQr || !qrToken) {
+      setQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    void QRCode.toDataURL(qrToken, {
+      width: 220,
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#0B1F3A", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [qrToken, showQr]);
+
+  async function handleCopyQr() {
+    if (!qrToken || typeof navigator === "undefined" || !navigator.clipboard) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(qrToken);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard blocked
+    }
+  }
+
   const matrix = buildTokenMatrix(tokenCode);
 
   return (
@@ -31,34 +76,73 @@ export function TokenBadge({
       </div>
 
       {showQr && (
-        <div
-          aria-label={`Pickup pass code for token ${tokenCode}`}
-          className="rounded-xl border border-slate-200 bg-white p-2.5"
-        >
-          <svg
-            width={108}
-            height={108}
-            viewBox="0 0 9 9"
-            shapeRendering="crispEdges"
-            role="img"
-            aria-label={`Token ${tokenCode} pickup matrix`}
+        <div className="flex flex-col items-center gap-2">
+          <div
+            aria-label={`Pickup pass QR code for token ${tokenCode}`}
+            className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-inner"
           >
-            <rect width="9" height="9" fill="#ffffff" />
-            {matrix.map((row, r) =>
-              row.map((filled, c) =>
-                filled ? (
-                  <rect
-                    key={`${r}-${c}`}
-                    x={c}
-                    y={r}
-                    width={1}
-                    height={1}
-                    fill="#0B1F3A"
-                  />
-                ) : null
-              )
+            {qrDataUrl ? (
+              <Image
+                src={qrDataUrl}
+                alt={`Verified pickup QR code for token ${tokenCode}`}
+                width={176}
+                height={176}
+                unoptimized
+                className="h-44 w-44"
+              />
+            ) : (
+              <svg
+                width={132}
+                height={132}
+                viewBox="0 0 9 9"
+                shapeRendering="crispEdges"
+                role="img"
+                aria-label={`Token ${tokenCode} pickup matrix`}
+              >
+                <rect width="9" height="9" fill="#ffffff" />
+                {matrix.map((row, r) =>
+                  row.map((filled, c) =>
+                    filled ? (
+                      <rect
+                        key={`${r}-${c}`}
+                        x={c}
+                        y={r}
+                        width={1}
+                        height={1}
+                        fill="#0B1F3A"
+                      />
+                    ) : null
+                  )
+                )}
+              </svg>
             )}
-          </svg>
+          </div>
+
+          {qrToken && (
+            <div className="flex flex-col items-center gap-1">
+              <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                <QrCode className="h-3.5 w-3.5 text-tiu-blue" />
+                Show this QR to counter staff for verified collection
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleCopyQr()}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-600" />
+                    Copied QR Code
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy QR Code
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -10,6 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { StaffQrScanner } from "@/components/StaffQrScanner";
 import { getItemAvailability } from "@/lib/availability";
 import { computeBatchPrepSummary } from "@/lib/crowd";
 import { formatPricePaise } from "@/lib/pricing";
@@ -30,8 +31,8 @@ const NEXT_STATUS: Partial<
     style: "bg-emerald-600 text-white hover:bg-emerald-500",
   },
   ready: {
-    next: "picked_up",
-    label: "Picked Up",
+    next: "completed",
+    label: "Mark Completed",
     style: "bg-tiu-navy text-white hover:bg-tiu-blue",
   },
 };
@@ -58,7 +59,11 @@ export default function KitchenDashboardPage() {
     >();
 
     for (const order of orders) {
-      if (order.status === "picked_up" || order.status === "cancelled") {
+      if (
+        order.status === "picked_up" ||
+        order.status === "completed" ||
+        order.status === "cancelled"
+      ) {
         continue;
       }
       const existing = groups.get(order.slotId);
@@ -152,6 +157,8 @@ export default function KitchenDashboardPage() {
           {actionError}
         </div>
       )}
+
+      <StaffQrScanner onVerified={refresh} />
 
       {loading && !data ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">

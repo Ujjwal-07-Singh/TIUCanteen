@@ -20,6 +20,7 @@ const STATUS_BADGES: Record<Order["status"], string> = {
   preparing: "bg-amber-100 text-amber-900",
   ready: "bg-emerald-600 text-white",
   picked_up: "bg-slate-200 text-slate-700",
+  completed: "bg-emerald-100 text-emerald-900",
   cancelled: "bg-rose-100 text-rose-800",
 };
 
@@ -204,7 +205,9 @@ export default function OrdersWalletPage() {
                       STATUS_BADGES[order.status]
                     }`}
                   >
-                    {order.status.replace("_", " ")}
+                    {order.status === "picked_up"
+                      ? "Completed"
+                      : order.status.replace("_", " ")}
                   </span>
                 </div>
 

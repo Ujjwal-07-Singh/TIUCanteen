@@ -1,5 +1,10 @@
 import { computeCrowdStatus, findNextAvailableSlot } from "@/lib/crowd";
 import {
+  isOrderCollected,
+  signPickupQrToken,
+  verifyPickupQrSignature,
+} from "@/lib/pickup-qr";
+import {
   calculateServerOrderTotals,
   computeAuthoritativeSplitShares,
 } from "@/lib/pricing";
@@ -35,6 +40,38 @@ export class ValidationRuleError extends Error {
   }
 }
 
+export type QrPickupErrorCode =
+  | "INVALID_QR"
+  | "ORDER_NOT_FOUND"
+  | "ORDER_NOT_READY"
+  | "ALREADY_COLLECTED"
+  | "ORDER_CANCELLED";
+
+export class QrVerificationError extends Error {
+  code: QrPickupErrorCode;
+  httpStatus: number;
+  order?: Order;
+
+  constructor(
+    code: QrPickupErrorCode,
+    message: string,
+    httpStatus: number,
+    order?: Order
+  ) {
+    super(message);
+    this.name = "QrVerificationError";
+    this.code = code;
+    this.httpStatus = httpStatus;
+    this.order = order ? structuredClone(order) : undefined;
+  }
+}
+
+function redactOrderQr(order: Order): Order {
+  const copy = structuredClone(order);
+  delete copy.qrToken;
+  return copy;
+}
+
 export interface CreateOrderInput {
   studentName: string;
   studentId: string;
@@ -63,6 +100,7 @@ export interface CanteenStore {
   getOrderById: (id: string) => Order | null;
   createOrder: (input: CreateOrderInput) => Order;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Order;
+  verifyQrPickup: (qrToken: string) => Order;
   toggleMenuAvailability: (
     menuItemId: string,
     patch: { isAvailable?: boolean; dailyStock?: number }
@@ -84,7 +122,7 @@ export function createCanteenStore(seed?: {
   const slots: PickupSlot[] = structuredClone(seed?.slots ?? INITIAL_SLOTS);
   const orders: Order[] = structuredClone(
     seed?.orders ?? createInitialOrders()
-  );
+  ).map((o) => (o.qrToken ? o : { ...o, qrToken: signPickupQrToken(o.id) }));
   const listeners = new Set<StoreListener>();
   let tokenCounter = 105 + orders.length;
 
@@ -93,7 +131,7 @@ export function createCanteenStore(seed?: {
       menu: structuredClone(menu),
       slots: structuredClone(slots),
       crowd: computeCrowdStatus(slots, orders),
-      orders: structuredClone(orders),
+      orders: orders.map(redactOrderQr),
       updatedAt: new Date().toISOString(),
     };
   }
@@ -222,8 +260,9 @@ export function createCanteenStore(seed?: {
 
       // Build the order first so the crowd calculation includes it,
       // giving the customer an accurate estimated wait time.
+      const orderId = `ord-${Date.now()}-${tokenCounter}`;
       const newOrder: Order = {
-        id: `ord-${Date.now()}-${tokenCounter}`,
+        id: orderId,
         tokenCode,
         studentName: input.studentName,
         studentId: input.studentId.toUpperCase(),
@@ -244,6 +283,7 @@ export function createCanteenStore(seed?: {
         })),
         ...(splitBill ? { splitBill } : {}),
         idempotencyKey: input.idempotencyKey,
+        qrToken: signPickupQrToken(orderId),
         createdAt: new Date().toISOString(),
       };
 
@@ -268,9 +308,11 @@ export function createCanteenStore(seed?: {
       if (order.status === status) {
         return structuredClone(order);
       }
-      if (order.status === "picked_up" || order.status === "cancelled") {
+      if (isOrderCollected(order.status) || order.status === "cancelled") {
         throw new ValidationRuleError(
-          `Cannot change status of an order that is already ${order.status.replace("_", " ")}.`
+          `Cannot change status of an order that is already ${
+            isOrderCollected(order.status) ? "completed" : "cancelled"
+          }.`
         );
       }
 
@@ -296,6 +338,61 @@ export function createCanteenStore(seed?: {
       if (status === "ready" && !order.readyAt) {
         order.readyAt = new Date().toISOString();
       }
+      if (isOrderCollected(status) && !order.pickedUpAt) {
+        order.pickedUpAt = new Date().toISOString();
+      }
+      notify();
+      return structuredClone(order);
+    },
+
+    verifyQrPickup(qrToken: string) {
+      const parsed = verifyPickupQrSignature(qrToken);
+      if (!parsed.valid || !parsed.orderId) {
+        throw new QrVerificationError(
+          "INVALID_QR",
+          "Invalid or forged pickup QR code.",
+          400
+        );
+      }
+
+      const order = orders.find((o) => o.id === parsed.orderId);
+      if (!order || !order.qrToken || order.qrToken !== qrToken.trim()) {
+        throw new QrVerificationError(
+          "ORDER_NOT_FOUND",
+          "QR code does not match any valid canteen order.",
+          404
+        );
+      }
+
+      if (order.status === "cancelled") {
+        throw new QrVerificationError(
+          "ORDER_CANCELLED",
+          `Order #${order.tokenCode} was cancelled and cannot be collected.`,
+          409,
+          redactOrderQr(order)
+        );
+      }
+
+      if (isOrderCollected(order.status)) {
+        throw new QrVerificationError(
+          "ALREADY_COLLECTED",
+          `Order #${order.tokenCode} has already been collected.`,
+          409,
+          redactOrderQr(order)
+        );
+      }
+
+      if (order.status !== "ready") {
+        throw new QrVerificationError(
+          "ORDER_NOT_READY",
+          `Order #${order.tokenCode} is currently ${order.status}. Mark it Ready before allowing pickup.`,
+          409,
+          redactOrderQr(order)
+        );
+      }
+
+      order.status = "completed";
+      order.pickedUpAt = new Date().toISOString();
       notify();
       return structuredClone(order);
     },

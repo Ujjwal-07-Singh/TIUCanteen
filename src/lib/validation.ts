@@ -53,7 +53,23 @@ export const CreateOrderSchema = z.object({
 });
 
 export const UpdateOrderStatusSchema = z.object({
-  status: z.enum(["pending", "preparing", "ready", "picked_up", "cancelled"]),
+  status: z.enum([
+    "pending",
+    "preparing",
+    "ready",
+    "picked_up",
+    "completed",
+    "cancelled",
+  ]),
+});
+
+export const VerifyQrPickupSchema = z.object({
+  qrToken: z
+    .string()
+    .trim()
+    .min(10, "Scan or paste a valid order pickup QR code")
+    .max(200),
+  staffPin: z.string().trim().min(4, "Enter staff authorization PIN").max(64),
 });
 
 export const ToggleMenuAvailabilitySchema = z.object({

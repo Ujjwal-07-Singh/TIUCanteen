@@ -708,4 +708,100 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(budgetMeals50.some((m) => m.id === "item-plain-maggi")).toBe(true);
     expect(budgetMeals50.every((m) => m.pricePaise <= 5000)).toBe(true);
   });
+
+  it("enforces server-side QR signature, staff PIN auth, Ready status, Completed transition, and single pickup", async () => {
+    const { getCanteenStore } = await import("@/lib/store");
+    const { getStaffPickupPin } = await import("@/lib/pickup-qr");
+    const { POST: createOrderPost } = await import("@/app/api/orders/route");
+    const { POST: verifyQrPost } = await import(
+      "@/app/api/orders/verify-pickup/route"
+    );
+
+    const createRes = await createOrderPost(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentName: "Meera Nair",
+          studentId: "TIU24CSE99",
+          slotId: "slot-1245",
+          paymentMethod: "upi",
+          items: [{ menuItemId: "item-ready-coffee", quantity: 1 }],
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const createdJson = (await createRes.json()) as {
+      order: { id: string; qrToken?: string; status: string };
+    };
+    const qrToken = createdJson.order.qrToken!;
+    expect(qrToken).toMatch(/^TIUQR1\./);
+
+    // Public overview never leaks secret QR tokens
+    const redacted = getCanteenStore()
+      .getOverview()
+      .orders.find((o) => o.id === createdJson.order.id);
+    expect(redacted?.qrToken).toBeUndefined();
+
+    // 1. Unauthorized staff PIN must be rejected (401)
+    const unauthRes = await verifyQrPost(
+      new Request("http://localhost/api/orders/verify-pickup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrToken, staffPin: "WRONGPIN" }),
+      })
+    );
+    expect(unauthRes.status).toBe(401);
+
+    const staffPin = getStaffPickupPin();
+
+    // 2. Tampered / forged QR payload must be rejected (400)
+    const forgedRes = await verifyQrPost(
+      new Request("http://localhost/api/orders/verify-pickup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          qrToken: `${qrToken.slice(0, -4)}0000`,
+          staffPin,
+        }),
+      })
+    );
+    expect(forgedRes.status).toBe(400);
+
+    // 3. Pending / not-ready order cannot be collected yet (409)
+    const notReadyRes = await verifyQrPost(
+      new Request("http://localhost/api/orders/verify-pickup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrToken, staffPin }),
+      })
+    );
+    expect(notReadyRes.status).toBe(409);
+
+    // Mark Ready, then scan via authorized staff endpoint -> Completed (200)
+    getCanteenStore().updateOrderStatus(createdJson.order.id, "ready");
+    const okRes = await verifyQrPost(
+      new Request("http://localhost/api/orders/verify-pickup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrToken, staffPin }),
+      })
+    );
+    expect(okRes.status).toBe(200);
+    const okJson = (await okRes.json()) as {
+      order: { status: string; pickedUpAt?: string };
+    };
+    expect(okJson.order.status).toBe("completed");
+    expect(okJson.order.pickedUpAt).toBeTruthy();
+
+    // 4. Re-scanning the same QR code must be blocked (409 Already Collected)
+    const dupRes = await verifyQrPost(
+      new Request("http://localhost/api/orders/verify-pickup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrToken, staffPin }),
+      })
+    );
+    expect(dupRes.status).toBe(409);
+  });
 });

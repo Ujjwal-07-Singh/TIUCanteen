@@ -24,7 +24,10 @@ export function Navbar() {
   const { totalItems, totalPaise, recentOrders, openDrawer } = useCart();
 
   const activeOrder = recentOrders.find(
-    (o) => o.status !== "picked_up" && o.status !== "cancelled"
+    (o) =>
+      o.status !== "picked_up" &&
+      o.status !== "completed" &&
+      o.status !== "cancelled"
   );
 
   const isStaffRoute =

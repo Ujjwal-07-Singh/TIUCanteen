@@ -18,6 +18,7 @@ export type OrderStatus =
   | "preparing"
   | "ready"
   | "picked_up"
+  | "completed"
   | "cancelled";
 
 export type PaymentMethod = "card" | "campus_wallet" | "upi" | "counter_pay";
@@ -94,8 +95,10 @@ export interface Order {
   items: OrderItem[];
   splitBill?: SplitBillSummary;
   idempotencyKey?: string;
+  qrToken?: string;
   createdAt: string;
   readyAt?: string;
+  pickedUpAt?: string;
 }
 
 export interface CrowdSummary {
