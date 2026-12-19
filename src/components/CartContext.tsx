@@ -91,7 +91,7 @@ interface CartContextValue {
   addItem: (item: MenuItem) => void;
   decrementItem: (menuItemId: string) => void;
   setQuantity: (menuItemId: string, quantity: number) => void;
-  replaceCartWithOrder: (order: Order, menu: MenuItem[]) => void;
+  replaceCartWithOrder: (order: Order, menu: MenuItem[]) => boolean;
   clearCart: () => void;
   setSelectedSlotId: (slotId: string) => void;
   setStudentProfile: (name: string, id: string) => void;
@@ -184,17 +184,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const decrementItem = useCallback((menuItemId: string) => {
-    setState((prev) => ({
-      ...prev,
-      cart: prev.cart
-        .map((c) =>
-          c.menuItemId === menuItemId ? { ...c, quantity: c.quantity - 1 } : c
-        )
-        .filter((c) => c.quantity > 0),
-    }));
+    setState((prev) => {
+      const target = prev.cart.find((c) => c.menuItemId === menuItemId);
+      if (target && target.quantity <= 1) {
+        setSplitAssignments((a) => {
+          if (!(menuItemId in a)) return a;
+          const next = { ...a };
+          delete next[menuItemId];
+          return next;
+        });
+      }
+      return {
+        ...prev,
+        cart: prev.cart
+          .map((c) =>
+            c.menuItemId === menuItemId ? { ...c, quantity: c.quantity - 1 } : c
+          )
+          .filter((c) => c.quantity > 0),
+      };
+    });
   }, []);
 
   const setQuantity = useCallback((menuItemId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setSplitAssignments((a) => {
+        if (!(menuItemId in a)) return a;
+        const next = { ...a };
+        delete next[menuItemId];
+        return next;
+      });
+    }
     setState((prev) => ({
       ...prev,
       cart:
@@ -207,6 +226,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const replaceCartWithOrder = useCallback((order: Order, menu: MenuItem[]) => {
+    if (menu.length === 0) return false;
     const byId = new Map(menu.map((m) => [m.id, m]));
     const nextCart: CartEntry[] = [];
     for (const item of order.items) {
@@ -221,10 +241,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
       }
     }
+    if (nextCart.length === 0) return false;
+    setSplitAssignments({});
     setState((prev) => ({
       ...prev,
       cart: nextCart,
     }));
+    return true;
   }, []);
 
   const clearCart = useCallback(() => {

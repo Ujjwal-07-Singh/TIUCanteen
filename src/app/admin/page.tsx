@@ -122,6 +122,8 @@ export default function AdminPage() {
       setDescription("");
       setFeedback("Menu item added with live ₹ price tag!");
       await refresh();
+    } catch {
+      setFeedback("Network error while adding menu item. Please try again.");
     } finally {
       setSavingItem(false);
     }

@@ -80,13 +80,12 @@ export default function CartPage() {
     [data?.slots, selectedSlotId]
   );
 
-  const hasValidSlot =
-    !data?.slots ||
-    Boolean(
-      selectedSlot &&
-        selectedSlot.isActive &&
-        selectedSlot.reservedCount < selectedSlot.maxOrders
-    );
+  const liveDataLoaded = Boolean(data?.menu && data?.slots?.length);
+  const hasValidSlot = Boolean(
+    selectedSlot &&
+      selectedSlot.isActive &&
+      selectedSlot.reservedCount < selectedSlot.maxOrders
+  );
 
   const unavailableEntries = useMemo(() => {
     if (!data?.menu) return [];
@@ -564,11 +563,13 @@ export default function CartPage() {
                 </div>
               </div>
 
-              {(!hasValidSlot || hasUnavailableItem) && (
+              {(!liveDataLoaded || !hasValidSlot || hasUnavailableItem) && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
-                  {!hasValidSlot
-                    ? "All break slots are currently full or paused. Please wait for the next slot to open."
-                    : "One or more items in your tray are sold out or exceed remaining stock. Adjust quantities to continue."}
+                  {!liveDataLoaded
+                    ? "Syncing live break slots and item stock..."
+                    : !hasValidSlot
+                      ? "All break slots are currently full or paused. Please wait for the next slot to open."
+                      : "One or more items in your tray are sold out or exceed remaining stock. Adjust quantities to continue."}
                 </div>
               )}
 
@@ -596,7 +597,9 @@ export default function CartPage() {
 
               <button
                 type="submit"
-                disabled={submitting || !hasValidSlot || hasUnavailableItem}
+                disabled={
+                  submitting || !liveDataLoaded || !hasValidSlot || hasUnavailableItem
+                }
                 className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-tiu-saffron px-4 text-sm font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 disabled:opacity-60"
               >
                 {submitting

@@ -26,7 +26,12 @@ export async function PATCH(
     return apiOk({ slot });
   } catch (err) {
     if (err instanceof ValidationRuleError) {
-      return apiError(err.message, 404, "NOT_FOUND");
+      const isMissing = err.message === "Pickup slot not found.";
+      return apiError(
+        err.message,
+        isMissing ? 404 : 400,
+        isMissing ? "NOT_FOUND" : "INVALID_SLOT_UPDATE"
+      );
     }
     return apiError("Failed to update pickup slot.", 500, "INTERNAL_ERROR");
   }

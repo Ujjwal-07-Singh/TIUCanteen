@@ -26,7 +26,14 @@ export const SplitBillMemberInputSchema = z.object({
 
 export const SplitBillInputSchema = z.object({
   mode: z.enum(["equal", "by_item"]),
-  members: z.array(SplitBillMemberInputSchema).min(2).max(12),
+  members: z
+    .array(SplitBillMemberInputSchema)
+    .min(2)
+    .max(12)
+    .refine(
+      (members) => new Set(members.map((m) => m.id)).size === members.length,
+      "Duplicate split bill member IDs are not allowed"
+    ),
   /** Map of menuItemId -> memberId for "by_item" mode; unassigned items split evenly. */
   assignments: z.record(z.string(), z.string()).optional(),
 });

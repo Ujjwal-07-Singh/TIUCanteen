@@ -257,7 +257,7 @@ export function filterMenuItems(
   const maxPaise =
     typeof params.maxPriceRupees === "number" &&
     Number.isFinite(params.maxPriceRupees) &&
-    params.maxPriceRupees > 0
+    params.maxPriceRupees >= 0
       ? Math.round(params.maxPriceRupees * 100)
       : null;
 

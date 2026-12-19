@@ -103,13 +103,12 @@ export function CartDrawer() {
     }
   }, [slots, selectedSlotId, setSelectedSlotId]);
 
-  const hasValidSlot =
-    !slots.length ||
-    Boolean(
-      selectedSlot &&
-        selectedSlot.isActive &&
-        selectedSlot.reservedCount < selectedSlot.maxOrders
-    );
+  const liveDataLoaded = Boolean(data?.menu && data?.slots?.length);
+  const hasValidSlot = Boolean(
+    selectedSlot &&
+      selectedSlot.isActive &&
+      selectedSlot.reservedCount < selectedSlot.maxOrders
+  );
 
   const unavailableEntries = useMemo(() => {
     if (!data?.menu) return [];
@@ -557,11 +556,13 @@ export function CartDrawer() {
                 compact
               />
 
-              {(!hasValidSlot || hasUnavailableItem) && (
+              {(!liveDataLoaded || !hasValidSlot || hasUnavailableItem) && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
-                  {!hasValidSlot
-                    ? "All break slots are currently full or paused."
-                    : "Some items in your tray are sold out or exceed stock."}
+                  {!liveDataLoaded
+                    ? "Syncing live break slots and stock..."
+                    : !hasValidSlot
+                      ? "All break slots are currently full or paused."
+                      : "Some items in your tray are sold out or exceed stock."}
                 </div>
               )}
 
@@ -592,7 +593,9 @@ export function CartDrawer() {
             <div className="border-t border-slate-200 bg-slate-50 p-4">
               <button
                 type="submit"
-                disabled={submitting || !hasValidSlot || hasUnavailableItem}
+                disabled={
+                  submitting || !liveDataLoaded || !hasValidSlot || hasUnavailableItem
+                }
                 className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-tiu-saffron px-4 text-sm font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 disabled:opacity-60"
               >
                 {submitting

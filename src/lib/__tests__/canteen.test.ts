@@ -16,6 +16,7 @@ import {
 import { distributeEqualSplitPaise, formatPricePaise } from "@/lib/pricing";
 import { INITIAL_MENU } from "@/lib/seed";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
+import { SplitBillInputSchema } from "@/lib/validation";
 import type { MenuItem, PickupSlot } from "@/types/canteen";
 
 const TEST_MENU: MenuItem[] = [
@@ -651,5 +652,42 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(
       filterMenuItems(INITIAL_MENU, { q: "sushi-xyz-nonexistent" })
     ).toEqual([]);
+
+    // Zero price cap filters out positive-priced items instead of bypassing filter
+    expect(
+      filterMenuItems(INITIAL_MENU, { maxPriceRupees: 0 })
+    ).toEqual([]);
+  });
+
+  it("rejects duplicate split-bill member IDs and maps slot cap violations to HTTP 400", async () => {
+    const dupResult = SplitBillInputSchema.safeParse({
+      mode: "equal",
+      members: [
+        { id: "m1", name: "Aarav", paymentMethod: "upi", paid: true },
+        { id: "m1", name: "Riya", paymentMethod: "upi", paid: false },
+      ],
+    });
+    expect(dupResult.success).toBe(false);
+
+    const { PATCH } = await import("@/app/api/slots/[id]/route");
+    const capRes = await PATCH(
+      new Request("http://localhost/api/slots/slot-1230", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ maxOrders: 1 }),
+      }),
+      { params: Promise.resolve({ id: "slot-1230" }) }
+    );
+    expect(capRes.status).toBe(400);
+
+    const missingRes = await PATCH(
+      new Request("http://localhost/api/slots/slot-does-not-exist", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ maxOrders: 10 }),
+      }),
+      { params: Promise.resolve({ id: "slot-does-not-exist" }) }
+    );
+    expect(missingRes.status).toBe(404);
   });
 });

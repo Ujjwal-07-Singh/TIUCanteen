@@ -105,6 +105,7 @@ export default function OrderTrackerPage() {
 
   const currentStepIdx = STEPS.findIndex((s) => s.status === order.status);
   const isReady = order.status === "ready";
+  const isCancelled = order.status === "cancelled";
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -129,11 +130,13 @@ export default function OrderTrackerPage() {
       <div
         aria-live="polite"
         className={`rounded-2xl border p-4 ${
-          isReady
-            ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-            : order.status === "preparing"
-              ? "border-amber-300 bg-amber-50 text-amber-950"
-              : "border-sky-200 bg-sky-50 text-sky-950"
+          isCancelled
+            ? "border-rose-300 bg-rose-50 text-rose-950"
+            : isReady
+              ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+              : order.status === "preparing"
+                ? "border-amber-300 bg-amber-50 text-amber-950"
+                : "border-sky-200 bg-sky-50 text-sky-950"
         }`}
       >
         <div className="flex items-center gap-2.5 text-sm font-extrabold sm:text-base">
@@ -143,13 +146,15 @@ export default function OrderTrackerPage() {
             <Utensils className="h-5 w-5 text-amber-600" />
           )}
           <span>
-            {isReady
-              ? `Token ${order.tokenCode} is READY FOR PICKUP at the ${order.isExpress ? "Express" : "Main"} Counter!`
-              : order.status === "preparing"
-                ? "Kitchen is preparing your order now."
-                : order.status === "picked_up"
-                  ? "Order picked up. Enjoy your break!"
-                  : `Confirmed for break slot ${order.slotLabel}. Wait away from the counter until ready.`}
+            {isCancelled
+              ? `Order #${order.tokenCode} was cancelled. Slot and item stock have been released.`
+              : isReady
+                ? `Token ${order.tokenCode} is READY FOR PICKUP at the ${order.isExpress ? "Express" : "Main"} Counter!`
+                : order.status === "preparing"
+                  ? "Kitchen is preparing your order now."
+                  : order.status === "picked_up"
+                    ? "Order picked up. Enjoy your break!"
+                    : `Confirmed for break slot ${order.slotLabel}. Wait away from the counter until ready.`}
           </span>
         </div>
       </div>

@@ -234,11 +234,18 @@ export default function OrdersWalletPage() {
 
                     <button
                       type="button"
+                      disabled={!data?.menu?.length}
                       onClick={() => {
-                        replaceCartWithOrder(order, data?.menu ?? []);
+                        setErrorMsg(null);
+                        if (!replaceCartWithOrder(order, data?.menu ?? [])) {
+                          setErrorMsg(
+                            "Items from that order are currently sold out."
+                          );
+                          return;
+                        }
                         openDrawer();
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Reorder

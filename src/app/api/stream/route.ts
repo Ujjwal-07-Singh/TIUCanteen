@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const store = getCanteenStore();
   const encoder = new TextEncoder();
+  let onCancel = () => {};
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -27,6 +28,8 @@ export async function GET(request: Request) {
           // Stream already closed
         }
       };
+
+      onCancel = cleanup;
 
       const send = (payload: CanteenOverview) => {
         if (closed) return;
@@ -57,6 +60,9 @@ export async function GET(request: Request) {
 
         request.signal.addEventListener("abort", cleanup);
       }
+    },
+    cancel() {
+      onCancel();
     },
   });
 

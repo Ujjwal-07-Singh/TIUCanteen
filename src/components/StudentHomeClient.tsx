@@ -217,9 +217,11 @@ export function StudentHomeClient({
                 </div>
                 <Link
                   href="/cart"
-                  onClick={() =>
-                    replaceCartWithOrder(recentOrders[0], overview.menu)
-                  }
+                  onClick={(e) => {
+                    if (!replaceCartWithOrder(recentOrders[0], overview.menu)) {
+                      e.preventDefault();
+                    }
+                  }}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-tiu-navy px-3.5 text-xs font-bold text-white hover:bg-tiu-blue"
                 >
                   Reorder
@@ -602,9 +604,9 @@ export function StudentHomeClient({
         </div>
       </section>
 
-      {/* Sticky Thumb-Reachable Cart Bar */}
+      {/* Sticky Thumb-Reachable Cart Bar (clears mobile bottom nav) */}
       {totalItems > 0 && (
-        <div className="fixed bottom-4 left-0 right-0 z-30 mx-auto max-w-3xl px-4">
+        <div className="fixed bottom-16 left-0 right-0 z-30 mx-auto max-w-3xl px-4 md:bottom-4">
           <Link
             href="/cart"
             className="flex min-h-[56px] items-center justify-between gap-4 rounded-2xl bg-tiu-navy px-5 py-3 text-white shadow-2xl ring-1 ring-white/15 transition hover:bg-tiu-blue"
