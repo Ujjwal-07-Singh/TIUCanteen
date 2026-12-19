@@ -690,4 +690,22 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     );
     expect(missingRes.status).toBe(404);
   });
+
+  it("filters real budget-friendly items accurately under ₹30, ₹50, and ₹100 caps", () => {
+    for (const cap of [30, 50, 100]) {
+      const items = filterMenuItems(INITIAL_MENU, {
+        maxPriceRupees: cap,
+        sortBy: "price_asc",
+      });
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.every((m) => m.pricePaise <= cap * 100)).toBe(true);
+    }
+
+    const budgetMeals50 = filterMenuItems(INITIAL_MENU, {
+      maxPriceRupees: 50,
+      section: "food",
+    });
+    expect(budgetMeals50.some((m) => m.id === "item-plain-maggi")).toBe(true);
+    expect(budgetMeals50.every((m) => m.pricePaise <= 5000)).toBe(true);
+  });
 });

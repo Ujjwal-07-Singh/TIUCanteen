@@ -27,6 +27,7 @@ import { useCanteenStream } from "@/lib/useCanteenStream";
 import { HeroSection } from "@/components/HeroSection";
 import { HowItWorks } from "@/components/HowItWorks";
 import { FeaturedItems } from "@/components/FeaturedItems";
+import { BudgetFriendlyMeals } from "@/components/BudgetFriendlyMeals";
 import { AnnouncementsBar } from "@/components/AnnouncementsBar";
 import type { CanteenOverview, DietaryTag } from "@/types/canteen";
 
@@ -287,6 +288,9 @@ export function StudentHomeClient({
 
       {/* Featured Items: Popular & Express */}
       <FeaturedItems menu={overview.menu} />
+
+      {/* Budget-Friendly Meals (live-synced under ₹30 / ₹50 / ₹100 caps) */}
+      <BudgetFriendlyMeals menu={overview.menu} />
 
       {/* Announcements & Opening Hours */}
       <AnnouncementsBar />
