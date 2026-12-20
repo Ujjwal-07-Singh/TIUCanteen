@@ -804,4 +804,91 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     );
     expect(dupRes.status).toBe(409);
   });
+
+  it("computes break-slot countdowns and supports admin slot creation and editing", async () => {
+    const { computeSlotCountdown } = await import("@/lib/slots");
+    const { POST: createSlotPost } = await import("@/app/api/slots/route");
+    const { PATCH: patchSlot } = await import("@/app/api/slots/[id]/route");
+
+    const beforeSlot = computeSlotCountdown(
+      "12:30 – 12:45",
+      new Date(2026, 11, 21, 12, 15, 0)
+    );
+    expect(beforeSlot?.state).toBe("upcoming");
+    expect(beforeSlot?.secondsRemaining).toBe(900);
+    expect(beforeSlot?.label).toBe("Starts in 15m 00s");
+
+    const duringSlot = computeSlotCountdown(
+      "12:30 – 12:45",
+      new Date(2026, 11, 21, 12, 40, 30)
+    );
+    expect(duringSlot?.state).toBe("active");
+    expect(duringSlot?.secondsRemaining).toBe(270);
+    expect(duringSlot?.label).toBe("Open now · 4m 30s left");
+
+    const afterSlot = computeSlotCountdown(
+      "12:30 – 12:45",
+      new Date(2026, 11, 21, 13, 0, 0)
+    );
+    expect(afterSlot?.state).toBe("ended");
+
+    // Reject invalid end <= start on create
+    const badCreate = await createSlotPost(
+      new Request("http://localhost/api/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          breakName: "Invalid Break",
+          startTime: "16:30",
+          endTime: "16:15",
+          maxOrders: 15,
+        }),
+      })
+    );
+    expect(badCreate.status).toBe(400);
+
+    // Create valid slot -> 201, then edit breakName/timings -> 200
+    const createdRes = await createSlotPost(
+      new Request("http://localhost/api/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          breakName: "Evening Tea",
+          startTime: "16:30",
+          endTime: "16:45",
+          maxOrders: 15,
+        }),
+      })
+    );
+    expect(createdRes.status).toBe(201);
+    const createdJson = (await createdRes.json()) as {
+      slot: { id: string; label: string };
+    };
+    expect(createdJson.slot.label).toBe("16:30 – 16:45");
+
+    const editedRes = await patchSlot(
+      new Request(`http://localhost/api/slots/${createdJson.slot.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          breakName: "Late Tea Break",
+          startTime: "16:35",
+          endTime: "16:50",
+          maxOrders: 22,
+          isActive: false,
+        }),
+      }),
+      { params: Promise.resolve({ id: createdJson.slot.id }) }
+    );
+    expect(editedRes.status).toBe(200);
+    const editedJson = (await editedRes.json()) as {
+      slot: { label: string; breakName: string; isActive: boolean; maxOrders: number };
+    };
+    expect(editedJson.slot).toMatchObject({
+      label: "16:35 – 16:50",
+      breakName: "Late Tea Break",
+      isActive: false,
+      maxOrders: 22,
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TIME_24H_REGEX } from "@/lib/slots";
 
 export const OrderItemInputSchema = z.object({
   menuItemId: z.string().min(1),
@@ -97,7 +98,36 @@ export const CreateMenuItemSchema = z.object({
   imageUrl: z.string().trim().min(1).max(300).optional(),
 });
 
-export const UpdateSlotSchema = z.object({
-  maxOrders: z.number().int().min(1).max(200).optional(),
-  isActive: z.boolean().optional(),
-});
+const SlotTimeString = z
+  .string()
+  .regex(TIME_24H_REGEX, "Use 24-hour HH:MM time (e.g. 11:15)");
+
+export const CreateSlotSchema = z
+  .object({
+    breakName: z.string().trim().min(2, "Enter break name").max(50),
+    startTime: SlotTimeString,
+    endTime: SlotTimeString,
+    maxOrders: z.number().int().min(1).max(200),
+    isActive: z.boolean().optional(),
+  })
+  .refine((data) => data.endTime > data.startTime, {
+    message: "End time must be after start time",
+    path: ["endTime"],
+  });
+
+export const UpdateSlotSchema = z
+  .object({
+    breakName: z.string().trim().min(2).max(50).optional(),
+    startTime: SlotTimeString.optional(),
+    endTime: SlotTimeString.optional(),
+    maxOrders: z.number().int().min(1).max(200).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (data) =>
+      !(data.startTime && data.endTime) || data.endTime > data.startTime,
+    {
+      message: "End time must be after start time",
+      path: ["endTime"],
+    }
+  );

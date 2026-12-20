@@ -18,7 +18,11 @@ export async function PATCH(
 
   const parsed = UpdateSlotSchema.safeParse(body);
   if (!parsed.success) {
-    return apiError("Invalid pickup slot update.", 400, "VALIDATION_ERROR");
+    return apiError(
+      parsed.error.issues[0]?.message ?? "Invalid pickup slot update.",
+      400,
+      "VALIDATION_ERROR"
+    );
   }
 
   try {

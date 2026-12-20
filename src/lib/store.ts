@@ -1,4 +1,5 @@
 import { computeCrowdStatus, findNextAvailableSlot } from "@/lib/crowd";
+import { formatSlotLabel } from "@/lib/slots";
 import {
   isOrderCollected,
   signPickupQrToken,
@@ -106,9 +107,22 @@ export interface CanteenStore {
     patch: { isAvailable?: boolean; dailyStock?: number }
   ) => MenuItem;
   addMenuItem: (item: Omit<MenuItem, "id">) => MenuItem;
+  createSlot: (input: {
+    breakName: string;
+    startTime: string;
+    endTime: string;
+    maxOrders: number;
+    isActive?: boolean;
+  }) => PickupSlot;
   updateSlot: (
     slotId: string,
-    patch: { maxOrders?: number; isActive?: boolean }
+    patch: {
+      breakName?: string;
+      startTime?: string;
+      endTime?: string;
+      maxOrders?: number;
+      isActive?: boolean;
+    }
   ) => PickupSlot;
   subscribe: (listener: StoreListener) => () => void;
 }
@@ -436,13 +450,50 @@ export function createCanteenStore(seed?: {
       return structuredClone(created);
     },
 
+    createSlot(input: {
+      breakName: string;
+      startTime: string;
+      endTime: string;
+      maxOrders: number;
+      isActive?: boolean;
+    }) {
+      if (input.endTime <= input.startTime) {
+        throw new ValidationRuleError("End time must be after start time.");
+      }
+      const created: PickupSlot = {
+        id: `slot-${input.startTime.replace(":", "")}-${Date.now().toString(36)}`,
+        label: formatSlotLabel(input.startTime, input.endTime),
+        breakName: input.breakName,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        maxOrders: input.maxOrders,
+        reservedCount: 0,
+        isActive: input.isActive ?? true,
+      };
+      slots.push(created);
+      slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+      notify();
+      return structuredClone(created);
+    },
+
     updateSlot(
       slotId: string,
-      patch: { maxOrders?: number; isActive?: boolean }
+      patch: {
+        breakName?: string;
+        startTime?: string;
+        endTime?: string;
+        maxOrders?: number;
+        isActive?: boolean;
+      }
     ) {
       const slot = slots.find((s) => s.id === slotId);
       if (!slot) {
         throw new ValidationRuleError("Pickup slot not found.");
+      }
+      const nextStart = patch.startTime ?? slot.startTime;
+      const nextEnd = patch.endTime ?? slot.endTime;
+      if (nextEnd <= nextStart) {
+        throw new ValidationRuleError("End time must be after start time.");
       }
       if (typeof patch.maxOrders === "number") {
         if (patch.maxOrders < slot.reservedCount) {
@@ -452,9 +503,28 @@ export function createCanteenStore(seed?: {
         }
         slot.maxOrders = patch.maxOrders;
       }
+      if (typeof patch.breakName === "string") {
+        slot.breakName = patch.breakName;
+      }
+      slot.startTime = nextStart;
+      slot.endTime = nextEnd;
+      slot.label = formatSlotLabel(nextStart, nextEnd);
       if (typeof patch.isActive === "boolean") {
         slot.isActive = patch.isActive;
       }
+
+      // Keep active order slot labels aligned if admin edits a break window timing
+      for (const order of orders) {
+        if (
+          order.slotId === slot.id &&
+          !isOrderCollected(order.status) &&
+          order.status !== "cancelled"
+        ) {
+          order.slotLabel = slot.label;
+        }
+      }
+
+      slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
       notify();
       return structuredClone(slot);
     },

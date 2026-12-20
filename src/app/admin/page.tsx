@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Package, PlusCircle, Search, Settings, ShieldCheck } from "lucide-react";
+import { Package, Pencil, PlusCircle, Search, Settings, ShieldCheck } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import {
   getItemAvailability,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
-import type { DietaryTag, MenuCategory } from "@/types/canteen";
+import type { DietaryTag, MenuCategory, PickupSlot } from "@/types/canteen";
 
 type StatusFilter = "all" | AvailabilityStatus;
 
@@ -17,6 +17,16 @@ export default function AdminPage() {
   const { data, refresh } = useCanteenStream();
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
+  const [newBreakName, setNewBreakName] = useState("");
+  const [newStartTime, setNewStartTime] = useState("16:30");
+  const [newEndTime, setNewEndTime] = useState("16:45");
+  const [newMaxOrders, setNewMaxOrders] = useState("20");
+  const [creatingSlot, setCreatingSlot] = useState(false);
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
+  const [editBreakName, setEditBreakName] = useState("");
+  const [editStartTime, setEditStartTime] = useState("");
+  const [editEndTime, setEditEndTime] = useState("");
+  const [editMaxOrders, setEditMaxOrders] = useState("");
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -69,7 +79,13 @@ export default function AdminPage() {
 
   async function updateSlot(
     slotId: string,
-    patch: { maxOrders?: number; isActive?: boolean }
+    patch: {
+      breakName?: string;
+      startTime?: string;
+      endTime?: string;
+      maxOrders?: number;
+      isActive?: boolean;
+    }
   ) {
     setBusySlotId(slotId);
     setSlotError(null);
@@ -82,14 +98,55 @@ export default function AdminPage() {
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
         setSlotError(err.error ?? "Failed to update break slot.");
-        return;
+        return false;
       }
       await refresh();
+      return true;
     } catch {
       setSlotError("Network error while updating break slot.");
+      return false;
     } finally {
       setBusySlotId(null);
     }
+  }
+
+  async function handleCreateSlot(e: React.FormEvent) {
+    e.preventDefault();
+    setCreatingSlot(true);
+    setSlotError(null);
+    try {
+      const res = await fetch("/api/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          breakName: newBreakName.trim(),
+          startTime: newStartTime,
+          endTime: newEndTime,
+          maxOrders: Number(newMaxOrders),
+          isActive: true,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setSlotError(json.error ?? "Failed to create pickup slot.");
+        return;
+      }
+      setNewBreakName("");
+      await refresh();
+    } catch {
+      setSlotError("Network error while creating pickup slot.");
+    } finally {
+      setCreatingSlot(false);
+    }
+  }
+
+  function startEditingSlot(slot: PickupSlot) {
+    setEditingSlotId(slot.id);
+    setEditBreakName(slot.breakName);
+    setEditStartTime(slot.startTime);
+    setEditEndTime(slot.endTime);
+    setEditMaxOrders(String(slot.maxOrders));
+    setSlotError(null);
   }
 
   async function handleAddMenuItem(e: React.FormEvent) {
@@ -199,14 +256,82 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Break Slot Capacity Editor */}
+      {/* Break Slot Capacity & Schedule Editor */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-tiu-blue" />
           <h2 className="text-lg font-extrabold text-slate-900">
-            Break-Time Slot Capacity Limits
+            Break-Time Slot Schedule &amp; Capacity Controls
           </h2>
         </div>
+
+        {/* Create New Break Slot */}
+        <form
+          onSubmit={handleCreateSlot}
+          className="mb-5 grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-12"
+        >
+          <div className="sm:col-span-4">
+            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              Break Name
+            </label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              value={newBreakName}
+              onChange={(e) => setNewBreakName(e.target.value)}
+              placeholder="e.g. Evening Lab Break"
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              Start
+            </label>
+            <input
+              type="time"
+              required
+              value={newStartTime}
+              onChange={(e) => setNewStartTime(e.target.value)}
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              End
+            </label>
+            <input
+              type="time"
+              required
+              value={newEndTime}
+              onChange={(e) => setNewEndTime(e.target.value)}
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              Max Orders
+            </label>
+            <input
+              type="number"
+              required
+              min={1}
+              max={200}
+              value={newMaxOrders}
+              onChange={(e) => setNewMaxOrders(e.target.value)}
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold"
+            />
+          </div>
+          <div className="flex items-end sm:col-span-2">
+            <button
+              type="submit"
+              disabled={creatingSlot}
+              className="min-h-[40px] w-full rounded-lg bg-tiu-navy px-3 text-xs font-extrabold text-white hover:bg-tiu-blue disabled:opacity-50"
+            >
+              {creatingSlot ? "Adding..." : "+ Add Slot"}
+            </button>
+          </div>
+        </form>
 
         {slotError && (
           <div
@@ -218,62 +343,135 @@ export default function AdminPage() {
         )}
 
         <div className="space-y-2.5">
-          {slots.map((slot) => (
-            <div
-              key={slot.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5"
-            >
-              <div>
-                <div className="font-bold text-slate-900">
-                  {slot.label}{" "}
-                  <span className="text-xs font-medium text-slate-500">
-                    ({slot.breakName})
-                  </span>
-                </div>
-                <div className="text-xs text-slate-600">
-                  Booked: <strong>{slot.reservedCount}</strong> / Cap:{" "}
-                  <strong>{slot.maxOrders}</strong>
-                </div>
-              </div>
+          {slots.map((slot) => {
+            const isEditing = editingSlotId === slot.id;
+            return (
+              <div
+                key={slot.id}
+                className="space-y-2.5 rounded-xl border border-slate-200 p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-slate-900">
+                      {slot.label}{" "}
+                      <span className="text-xs font-medium text-slate-500">
+                        ({slot.breakName})
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      Booked: <strong>{slot.reservedCount}</strong> / Cap:{" "}
+                      <strong>{slot.maxOrders}</strong>
+                    </div>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busySlotId === slot.id || slot.maxOrders <= 5}
-                  onClick={() =>
-                    updateSlot(slot.id, { maxOrders: slot.maxOrders - 5 })
-                  }
-                  className="min-h-[38px] rounded-lg border border-slate-300 px-3 text-xs font-bold hover:bg-slate-100 disabled:opacity-40"
-                >
-                  -5 Cap
-                </button>
-                <button
-                  type="button"
-                  disabled={busySlotId === slot.id}
-                  onClick={() =>
-                    updateSlot(slot.id, { maxOrders: slot.maxOrders + 5 })
-                  }
-                  className="min-h-[38px] rounded-lg border border-slate-300 px-3 text-xs font-bold hover:bg-slate-100"
-                >
-                  +5 Cap
-                </button>
-                <button
-                  type="button"
-                  disabled={busySlotId === slot.id}
-                  onClick={() =>
-                    updateSlot(slot.id, { isActive: !slot.isActive })
-                  }
-                  className={`min-h-[38px] rounded-lg px-3 text-xs font-extrabold ${
-                    slot.isActive
-                      ? "bg-emerald-100 text-emerald-900 hover:bg-rose-100 hover:text-rose-900"
-                      : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
-                  }`}
-                >
-                  {slot.isActive ? "Active" : "Paused"}
-                </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busySlotId === slot.id}
+                      onClick={() =>
+                        isEditing
+                          ? setEditingSlotId(null)
+                          : startEditingSlot(slot)
+                      }
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {isEditing ? "Cancel" : "Edit"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busySlotId === slot.id || slot.maxOrders <= 5}
+                      onClick={() =>
+                        void updateSlot(slot.id, {
+                          maxOrders: slot.maxOrders - 5,
+                        })
+                      }
+                      className="min-h-[38px] rounded-lg border border-slate-300 px-3 text-xs font-bold hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      -5 Cap
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busySlotId === slot.id}
+                      onClick={() =>
+                        void updateSlot(slot.id, {
+                          maxOrders: slot.maxOrders + 5,
+                        })
+                      }
+                      className="min-h-[38px] rounded-lg border border-slate-300 px-3 text-xs font-bold hover:bg-slate-100"
+                    >
+                      +5 Cap
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busySlotId === slot.id}
+                      onClick={() =>
+                        void updateSlot(slot.id, { isActive: !slot.isActive })
+                      }
+                      className={`min-h-[38px] rounded-lg px-3 text-xs font-extrabold ${
+                        slot.isActive
+                          ? "bg-emerald-100 text-emerald-900 hover:bg-rose-100 hover:text-rose-900"
+                          : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
+                      }`}
+                    >
+                      {slot.isActive ? "Active" : "Paused"}
+                    </button>
+                  </div>
+                </div>
+
+                {isEditing && (
+                  <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-12">
+                    <input
+                      type="text"
+                      aria-label="Edit break name"
+                      value={editBreakName}
+                      onChange={(e) => setEditBreakName(e.target.value)}
+                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold sm:col-span-4"
+                    />
+                    <input
+                      type="time"
+                      aria-label="Edit start time"
+                      value={editStartTime}
+                      onChange={(e) => setEditStartTime(e.target.value)}
+                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold sm:col-span-2"
+                    />
+                    <input
+                      type="time"
+                      aria-label="Edit end time"
+                      value={editEndTime}
+                      onChange={(e) => setEditEndTime(e.target.value)}
+                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold sm:col-span-2"
+                    />
+                    <input
+                      type="number"
+                      min={Math.max(1, slot.reservedCount)}
+                      max={200}
+                      aria-label="Edit max orders"
+                      value={editMaxOrders}
+                      onChange={(e) => setEditMaxOrders(e.target.value)}
+                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold sm:col-span-2"
+                    />
+                    <button
+                      type="button"
+                      disabled={busySlotId === slot.id}
+                      onClick={async () => {
+                        const ok = await updateSlot(slot.id, {
+                          breakName: editBreakName.trim(),
+                          startTime: editStartTime,
+                          endTime: editEndTime,
+                          maxOrders: Number(editMaxOrders),
+                        });
+                        if (ok) setEditingSlotId(null);
+                      }}
+                      className="min-h-[38px] rounded-lg bg-emerald-600 px-3 text-xs font-extrabold text-white hover:bg-emerald-500 disabled:opacity-50 sm:col-span-2"
+                    >
+                      Save
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

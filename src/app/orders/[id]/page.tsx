@@ -12,6 +12,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import { SlotCountdown } from "@/components/SlotCountdown";
 import { TokenBadge } from "@/components/TokenBadge";
 import { formatPricePaise } from "@/lib/pricing";
 import type { Order, OrderStatus } from "@/types/canteen";
@@ -175,11 +176,16 @@ export default function OrderTrackerPage() {
 
       {/* Progress Stepper */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex items-center justify-between text-xs font-bold text-slate-600">
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4 text-tiu-blue" />
-            Pickup Window: {order.slotLabel}
-          </span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-4 w-4 text-tiu-blue" />
+              Pickup Window: {order.slotLabel}
+            </span>
+            {!isCompleted && !isCancelled && (
+              <SlotCountdown slotLabel={order.slotLabel} />
+            )}
+          </div>
           <span>Est. Prep: ~{order.estimatedWaitMins} min</span>
         </div>
 

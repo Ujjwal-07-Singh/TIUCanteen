@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import { SlotCountdown } from "@/components/SlotCountdown";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { Order } from "@/types/canteen";
@@ -193,9 +194,14 @@ export default function OrdersWalletPage() {
                       <div className="text-sm font-extrabold text-slate-900">
                         {order.studentName} ({order.studentId})
                       </div>
-                      <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                         <Clock className="h-3.5 w-3.5" />
-                        {order.slotLabel}
+                        <span>{order.slotLabel}</span>
+                        {order.status !== "picked_up" &&
+                          order.status !== "completed" &&
+                          order.status !== "cancelled" && (
+                            <SlotCountdown slotLabel={order.slotLabel} compact />
+                          )}
                       </div>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Clock, Lock } from "lucide-react";
+import { SlotCountdown } from "@/components/SlotCountdown";
 import type { PickupSlot } from "@/types/canteen";
 
 export function SlotPicker({
@@ -93,8 +94,18 @@ export function SlotPicker({
                 )}
               </div>
 
-              <div className="mt-2.5">
-                <div className="mb-1 flex justify-between text-[11px] text-slate-500">
+              <div className="mt-2.5 space-y-1.5">
+                {!isFull && (
+                  <div>
+                    <SlotCountdown
+                      slotLabel={slot.label}
+                      startTime={slot.startTime}
+                      endTime={slot.endTime}
+                      compact
+                    />
+                  </div>
+                )}
+                <div className="flex justify-between text-[11px] text-slate-500">
                   <span>
                     {slot.reservedCount}/{slot.maxOrders} booked
                   </span>
