@@ -62,6 +62,11 @@ export default function OrderTrackerPage() {
               if (timer) clearInterval(timer);
             }
           }
+        } else if (res.status === 404) {
+          if (active) {
+            setOrder(null);
+          }
+          if (timer) clearInterval(timer);
         }
       } catch {
         // Keep locally cached order on flaky network
@@ -168,55 +173,59 @@ export default function OrderTrackerPage() {
         </div>
       </div>
 
-      <TokenBadge
-        tokenCode={order.tokenCode}
-        isExpress={order.isExpress}
-        qrToken={order.qrToken}
-      />
+      {!isCancelled && (
+        <>
+          <TokenBadge
+            tokenCode={order.tokenCode}
+            isExpress={order.isExpress}
+            qrToken={order.qrToken}
+          />
 
-      {/* Progress Stepper */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-tiu-blue" />
-              Pickup Window: {order.slotLabel}
-            </span>
-            {!isCompleted && !isCancelled && (
-              <SlotCountdown slotLabel={order.slotLabel} />
-            )}
-          </div>
-          <span>Est. Prep: ~{order.estimatedWaitMins} min</span>
-        </div>
-
-        <div className="grid grid-cols-4 gap-2">
-          {STEPS.map((step, idx) => {
-            const reached = currentStepIdx >= idx;
-            return (
-              <div key={step.status} className="flex flex-col items-center">
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                    reached
-                      ? step.status === "ready"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-tiu-navy text-white"
-                      : "bg-slate-200 text-slate-500"
-                  }`}
-                >
-                  {reached ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
-                </div>
-                <span
-                  className={`mt-1.5 text-center text-[11px] font-bold ${
-                    reached ? "text-slate-900" : "text-slate-400"
-                  }`}
-                >
-                  {step.label}
+          {/* Progress Stepper */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-tiu-blue" />
+                  Pickup Window: {order.slotLabel}
                 </span>
+                {!isCompleted && (
+                  <SlotCountdown slotLabel={order.slotLabel} />
+                )}
               </div>
-            );
-          })}
-        </div>
-      </section>
+              <span>Est. Prep: ~{order.estimatedWaitMins} min</span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {STEPS.map((step, idx) => {
+                const reached = currentStepIdx >= idx;
+                return (
+                  <div key={step.status} className="flex flex-col items-center">
+                    <div
+                      className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
+                        reached
+                          ? step.status === "ready"
+                            ? "bg-emerald-600 text-white"
+                            : "bg-tiu-navy text-white"
+                          : "bg-slate-200 text-slate-500"
+                      }`}
+                    >
+                      {reached ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
+                    </div>
+                    <span
+                      className={`mt-1.5 text-center text-[11px] font-bold ${
+                        reached ? "text-slate-900" : "text-slate-400"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
 
       {/* Receipt */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

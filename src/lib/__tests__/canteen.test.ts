@@ -16,7 +16,11 @@ import {
 import { distributeEqualSplitPaise, formatPricePaise } from "@/lib/pricing";
 import { INITIAL_MENU } from "@/lib/seed";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
-import { SplitBillInputSchema } from "@/lib/validation";
+import {
+  SplitBillInputSchema,
+  ToggleMenuAvailabilitySchema,
+  validateCheckoutSubmission,
+} from "@/lib/validation";
 import type { MenuItem, PickupSlot } from "@/types/canteen";
 
 const TEST_MENU: MenuItem[] = [
@@ -890,5 +894,146 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       isActive: false,
       maxOrders: 22,
     });
+  });
+
+  it("scopes idempotency keys by studentId and ignores cancelled orders", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    const first = store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU-101",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+      idempotencyKey: "shared-key-1",
+    });
+
+    // Different student using the same key gets their own distinct order
+    const secondStudent = store.createOrder({
+      studentName: "Diya",
+      studentId: "TIU-202",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+      idempotencyKey: "shared-key-1",
+    });
+    expect(secondStudent.id).not.toBe(first.id);
+    expect(secondStudent.studentId).toBe("TIU-202");
+
+    // Cancelling first lets the same student retry with that key cleanly
+    store.updateOrderStatus(first.id, "cancelled");
+    const retried = store.createOrder({
+      studentName: "Aarav",
+      studentId: "TIU-101",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+      idempotencyKey: "shared-key-1",
+    });
+    expect(retried.id).not.toBe(first.id);
+  });
+
+  it("enforces the 20-unit per-item limit after merging duplicate lines", () => {
+    const highStockMenu: MenuItem[] = [
+      { ...TEST_MENU[0], dailyStock: 50 },
+    ];
+    const store = createCanteenStore({
+      menu: highStockMenu,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    expect(() =>
+      store.createOrder({
+        studentName: "Aarav",
+        studentId: "TIU-103",
+        slotId: "s-2",
+        paymentMethod: "upi",
+        items: [
+          { menuItemId: "m-chai", quantity: 15 },
+          { menuItemId: "m-chai", quantity: 10 },
+        ],
+      })
+    ).toThrow(ValidationRuleError);
+  });
+
+  it("rejects backward order status regressions while permitting forward steps", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+    const order = store.createOrder({
+      studentName: "Riya",
+      studentId: "TIU-104",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+
+    const preparing = store.updateOrderStatus(order.id, "preparing");
+    expect(preparing.status).toBe("preparing");
+    expect(() => store.updateOrderStatus(order.id, "pending")).toThrow(
+      ValidationRuleError
+    );
+
+    const ready = store.updateOrderStatus(order.id, "ready");
+    expect(ready.status).toBe("ready");
+    expect(() => store.updateOrderStatus(order.id, "preparing")).toThrow(
+      ValidationRuleError
+    );
+  });
+
+  it("rejects duplicate pickup slot windows on create and update", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    expect(() =>
+      store.createSlot({
+        breakName: "Duplicate Break",
+        startTime: "12:30",
+        endTime: "12:45",
+        maxOrders: 10,
+      })
+    ).toThrow(ValidationRuleError);
+
+    expect(() =>
+      store.updateSlot("s-2", {
+        startTime: "12:30",
+        endTime: "12:45",
+      })
+    ).toThrow(ValidationRuleError);
+  });
+
+  it("rejects empty menu availability patches and partial split card digits", () => {
+    const emptyPatch = ToggleMenuAvailabilitySchema.safeParse({});
+    expect(emptyPatch.success).toBe(false);
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "   ",
+        studentId: "TIU-1",
+        splitEnabled: false,
+        splitMembers: [],
+      })
+    ).toContain("full name");
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "Ankit Sen",
+        studentId: "TIU-24-001",
+        splitEnabled: true,
+        splitMembers: [
+          { name: "Friend", paymentMethod: "card", cardLast4: "4" },
+        ],
+      })
+    ).toContain("4 digits");
   });
 });

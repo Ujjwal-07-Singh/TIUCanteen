@@ -19,7 +19,7 @@ export async function PATCH(
   const parsed = ToggleMenuAvailabilitySchema.safeParse(body);
   if (!parsed.success) {
     return apiError(
-      "Invalid menu availability payload.",
+      parsed.error.issues[0]?.message ?? "Invalid menu availability payload.",
       400,
       "VALIDATION_ERROR"
     );
@@ -30,7 +30,12 @@ export async function PATCH(
     return apiOk({ item });
   } catch (err) {
     if (err instanceof ValidationRuleError) {
-      return apiError(err.message, 404, "NOT_FOUND");
+      const isNotFound = err.message === "Menu item not found.";
+      return apiError(
+        err.message,
+        isNotFound ? 404 : 400,
+        isNotFound ? "NOT_FOUND" : "VALIDATION_ERROR"
+      );
     }
     return apiError("Failed to update menu item.", 500, "INTERNAL_ERROR");
   }

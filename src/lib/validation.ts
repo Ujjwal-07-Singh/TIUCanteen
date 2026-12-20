@@ -73,10 +73,15 @@ export const VerifyQrPickupSchema = z.object({
   staffPin: z.string().trim().min(4, "Enter staff authorization PIN").max(64),
 });
 
-export const ToggleMenuAvailabilitySchema = z.object({
-  isAvailable: z.boolean().optional(),
-  dailyStock: z.number().int().min(0).max(500).optional(),
-});
+export const ToggleMenuAvailabilitySchema = z
+  .object({
+    isAvailable: z.boolean().optional(),
+    dailyStock: z.number().int().min(0).max(500).optional(),
+  })
+  .refine(
+    (data) => data.isAvailable !== undefined || data.dailyStock !== undefined,
+    { message: "Provide isAvailable or dailyStock to update." }
+  );
 
 export const CreateMenuItemSchema = z.object({
   name: z.string().trim().min(2).max(60),
@@ -131,3 +136,32 @@ export const UpdateSlotSchema = z
       path: ["endTime"],
     }
   );
+
+export function validateCheckoutSubmission(params: {
+  studentName: string;
+  studentId: string;
+  splitEnabled: boolean;
+  splitMembers: Array<{
+    name: string;
+    paymentMethod: string;
+    cardLast4?: string;
+  }>;
+}): string | null {
+  if (params.studentName.trim().length < 2) {
+    return "Please enter your full name (at least 2 characters).";
+  }
+  if (params.studentId.trim().length < 3) {
+    return "Please enter your TIU Student ID / Roll number (at least 3 characters).";
+  }
+  if (params.splitEnabled) {
+    for (const member of params.splitMembers) {
+      if (member.paymentMethod === "card") {
+        const digits = (member.cardLast4 ?? "").trim();
+        if (digits.length > 0 && !/^\d{4}$/.test(digits)) {
+          return `Enter all 4 digits for ${member.name.trim() || "student"}'s card last-4.`;
+        }
+      }
+    }
+  }
+  return null;
+}

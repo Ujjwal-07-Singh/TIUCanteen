@@ -173,10 +173,15 @@ export function createCanteenStore(seed?: {
     },
 
     createOrder(input: CreateOrderInput) {
-      // Idempotency guard against double-tap submissions on campus Wi-Fi
+      // Idempotency guard against double-tap submissions on campus Wi-Fi,
+      // scoped to the requesting student and active (non-cancelled) orders
       if (input.idempotencyKey) {
+        const normalizedStudentId = input.studentId.trim().toUpperCase();
         const existing = orders.find(
-          (o) => o.idempotencyKey === input.idempotencyKey
+          (o) =>
+            o.idempotencyKey === input.idempotencyKey &&
+            o.studentId.toUpperCase() === normalizedStudentId &&
+            o.status !== "cancelled"
         );
         if (existing) {
           return structuredClone(existing);
@@ -209,7 +214,14 @@ export function createCanteenStore(seed?: {
         );
       }
       const normalizedItems = Array.from(mergedQuantities.entries()).map(
-        ([menuItemId, quantity]) => ({ menuItemId, quantity })
+        ([menuItemId, quantity]) => {
+          if (quantity > 20) {
+            throw new ValidationRuleError(
+              "Maximum 20 units per menu item allowed in one order."
+            );
+          }
+          return { menuItemId, quantity };
+        }
       );
 
       const catalogById = new Map(menu.map((m) => [m.id, m]));
@@ -327,6 +339,22 @@ export function createCanteenStore(seed?: {
           `Cannot change status of an order that is already ${
             isOrderCollected(order.status) ? "completed" : "cancelled"
           }.`
+        );
+      }
+
+      const statusRank: Record<string, number> = {
+        pending: 0,
+        preparing: 1,
+        ready: 2,
+        picked_up: 3,
+        completed: 3,
+      };
+      if (
+        status !== "cancelled" &&
+        (statusRank[status] ?? 0) < (statusRank[order.status] ?? 0)
+      ) {
+        throw new ValidationRuleError(
+          `Cannot move order #${order.tokenCode} backward from ${order.status} to ${status}.`
         );
       }
 
@@ -460,6 +488,15 @@ export function createCanteenStore(seed?: {
       if (input.endTime <= input.startTime) {
         throw new ValidationRuleError("End time must be after start time.");
       }
+      if (
+        slots.some(
+          (s) => s.startTime === input.startTime && s.endTime === input.endTime
+        )
+      ) {
+        throw new ValidationRuleError(
+          `A pickup slot already exists for ${formatSlotLabel(input.startTime, input.endTime)}.`
+        );
+      }
       const created: PickupSlot = {
         id: `slot-${input.startTime.replace(":", "")}-${Date.now().toString(36)}`,
         label: formatSlotLabel(input.startTime, input.endTime),
@@ -494,6 +531,18 @@ export function createCanteenStore(seed?: {
       const nextEnd = patch.endTime ?? slot.endTime;
       if (nextEnd <= nextStart) {
         throw new ValidationRuleError("End time must be after start time.");
+      }
+      if (
+        slots.some(
+          (s) =>
+            s.id !== slotId &&
+            s.startTime === nextStart &&
+            s.endTime === nextEnd
+        )
+      ) {
+        throw new ValidationRuleError(
+          `A pickup slot already exists for ${formatSlotLabel(nextStart, nextEnd)}.`
+        );
       }
       if (typeof patch.maxOrders === "number") {
         if (patch.maxOrders < slot.reservedCount) {

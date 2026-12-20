@@ -32,7 +32,7 @@ export function HeroSection() {
 
         <div className="flex flex-col sm:flex-row gap-4">
           <Link
-            href="/cart"
+            href="/#menu"
             className="flex items-center justify-center gap-2 min-h-[56px] px-8 py-3 rounded-xl bg-tiu-saffron text-tiu-navy font-extrabold text-sm sm:text-base shadow-lg shadow-tiu-saffron/25 transition-all hover:bg-amber-400 hover:shadow-tiu-saffron/40 hover:-translate-y-1 active:scale-95"
           >
             Order Now
@@ -50,7 +50,7 @@ export function HeroSection() {
         <div className="mt-10 flex items-center justify-center gap-6 text-xs text-slate-300 sm:text-sm">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-tiu-saffron" />
-            <span>Open 10:30 AM – 3:10 PM</span>
+            <span>Open 10:30 AM – 3:40 PM</span>
           </div>
           <span className="w-px h-4 bg-white/30"></span>
           <div className="flex items-center gap-2">

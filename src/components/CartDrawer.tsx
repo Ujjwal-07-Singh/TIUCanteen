@@ -23,6 +23,7 @@ import {
   getItemAvailability,
 } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
+import { validateCheckoutSubmission } from "@/lib/validation";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
 
@@ -147,6 +148,18 @@ export function CartDrawer() {
 
     setErrorMessage(null);
     setSuggestedSlot(null);
+
+    const validationError = validateCheckoutSubmission({
+      studentName: nameInput,
+      studentId: rollInput,
+      splitEnabled,
+      splitMembers,
+    });
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
+
     setSubmitting(true);
     setStudentProfile(nameInput.trim(), rollInput.trim().toUpperCase());
 
@@ -174,7 +187,7 @@ export function CartDrawer() {
                     paymentMethod: m.paymentMethod,
                     cardLast4:
                       m.paymentMethod === "card"
-                        ? (m.cardLast4 || "4242").padEnd(4, "0").slice(0, 4)
+                        ? m.cardLast4?.trim() || "4242"
                         : undefined,
                     paid: m.paid,
                   })),

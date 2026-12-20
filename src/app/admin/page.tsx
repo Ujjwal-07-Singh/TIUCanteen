@@ -512,6 +512,7 @@ export default function AdminPage() {
               required
               min={5}
               max={2000}
+              step="0.01"
               value={priceRupees}
               onChange={(e) => setPriceRupees(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"

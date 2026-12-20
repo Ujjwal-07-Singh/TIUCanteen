@@ -20,9 +20,20 @@ interface BarcodeDetectorCtor {
   new (options: { formats: string[] }): BarcodeDetectorLike;
 }
 
+const STAFF_PIN_STORAGE_KEY = "tiucanteen:staffPin";
+
 export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void> }) {
-  const [staffPin, setStaffPin] = useState("TIUSTAFF24");
+  const [staffPin, setStaffPin] = useState("");
   const [qrInput, setQrInput] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(STAFF_PIN_STORAGE_KEY);
+      if (saved) setStaffPin(saved);
+    } catch {
+      // sessionStorage unavailable
+    }
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraNotice, setCameraNotice] = useState<string | null>(null);
@@ -247,14 +258,22 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
             className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700"
           >
             <KeyRound className="h-3.5 w-3.5 text-tiu-blue" />
-            Staff Auth PIN (demo: TIUSTAFF24)
+            Authorized Staff PIN
           </label>
           <input
             id="staff-pin-input"
             type="password"
             required
             value={staffPin}
-            onChange={(e) => setStaffPin(e.target.value)}
+            onChange={(e) => {
+              const nextPin = e.target.value;
+              setStaffPin(nextPin);
+              try {
+                window.sessionStorage.setItem(STAFF_PIN_STORAGE_KEY, nextPin);
+              } catch {
+                // sessionStorage unavailable
+              }
+            }}
             placeholder="Enter Staff PIN"
             className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm font-bold outline-none focus:border-tiu-navy"
           />
