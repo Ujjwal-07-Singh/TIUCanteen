@@ -36,7 +36,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
         {item.imageUrl ? (
           <Image
             src={item.imageUrl}
-            alt={item.name}
+            alt={`${item.name} — ${item.category} featured item${soldOut ? " (currently sold out)" : ""}`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
@@ -44,18 +44,18 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
             }`}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
-            <Flame className="h-10 w-10" />
+          <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-600">
+            <Flame className="h-10 w-10" aria-hidden="true" />
           </div>
         )}
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
           <span
-            className={`inline-flex items-center gap-1 rounded-full bg-tiu-navy/95 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm backdrop-blur-sm ${badgeColor}`}
+            className={`inline-flex items-center gap-1 rounded-full bg-tiu-navy/95 px-2.5 py-0.5 text-xs font-extrabold text-white shadow-sm backdrop-blur-sm ${badgeColor}`}
           >
             {badge}
           </span>
           {item.isQuickGrab && (
-            <span className="rounded-full bg-tiu-saffron/95 px-2 py-0.5 text-[10px] font-black text-tiu-navy shadow-sm backdrop-blur-sm">
+            <span className="rounded-full bg-tiu-saffron/95 px-2.5 py-0.5 text-xs font-black text-tiu-navy shadow-sm backdrop-blur-sm">
               ⚡ Quick-Grab
             </span>
           )}
@@ -69,7 +69,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
             {priceText}
           </span>
           {quantity > 0 && (
-            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
+            <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-extrabold text-white shadow">
               {quantity} in cart
             </span>
           )}
@@ -79,7 +79,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-[10px] font-semibold uppercase text-slate-500 tracking-wide">
+            <span className="text-xs font-semibold uppercase text-slate-600 tracking-wide">
               {item.category}
             </span>
             <AvailabilityBadge item={item} showStockCount compact />
@@ -87,12 +87,12 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
           <h3 className="text-base font-bold text-slate-900 mb-1 group-hover:text-tiu-blue transition-colors">
             {item.name}
           </h3>
-          <p className="text-xs text-slate-600 line-clamp-2 mb-3">
+          <p className="text-sm text-slate-700 line-clamp-2 mb-3">
             {item.description}
           </p>
           {availability.isLimited && (
-            <p className="mb-2.5 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-              <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
+            <p className="mb-2.5 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
+              <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
               <span>Limited Stock — only {availability.remainingStock} left</span>
             </p>
           )}
@@ -100,7 +100,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
         <div className="mt-2 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
           <div>
             <div className="font-extrabold text-slate-900">{priceText}</div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-600">
               ~{item.prepTimeMins} min prep
             </div>
           </div>
@@ -149,7 +149,7 @@ export function FeaturedItems({ menu }: { menu: MenuItem[] }) {
               key={`quick-${item.id}`}
               item={item}
               badge="Express"
-              badgeColor="text-amber-600"
+              badgeColor="text-amber-300"
             />
           ))}
         </div>

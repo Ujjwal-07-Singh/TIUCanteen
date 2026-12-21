@@ -140,6 +140,8 @@ export const UpdateSlotSchema = z
 export function validateCheckoutSubmission(params: {
   studentName: string;
   studentId: string;
+  paymentMethod?: string;
+  cardLast4?: string;
   splitEnabled: boolean;
   splitMembers: Array<{
     name: string;
@@ -152,6 +154,12 @@ export function validateCheckoutSubmission(params: {
   }
   if (params.studentId.trim().length < 3) {
     return "Please enter your TIU Student ID / Roll number (at least 3 characters).";
+  }
+  if (!params.splitEnabled && params.paymentMethod === "card") {
+    const digits = (params.cardLast4 ?? "").trim();
+    if (digits.length > 0 && !/^\d{4}$/.test(digits)) {
+      return "Enter all 4 digits for the card ending number (or leave blank).";
+    }
   }
   if (params.splitEnabled) {
     for (const member of params.splitMembers) {

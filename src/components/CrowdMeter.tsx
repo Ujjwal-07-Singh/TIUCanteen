@@ -48,9 +48,9 @@ export function CrowdMeter({
       <div
         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${style.badge}`}
       >
-        <Icon className="h-3.5 w-3.5" />
+        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Crowd: {crowd.level}</span>
-        <span className="opacity-70">•</span>
+        <span aria-hidden="true" className="opacity-70">•</span>
         <span>~{crowd.estimatedWaitMins} min wait</span>
       </div>
     );
@@ -66,7 +66,7 @@ export function CrowdMeter({
           <div
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${style.badge}`}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4" aria-hidden="true" />
             <span>{crowd.level}</span>
           </div>
           <div>
@@ -82,7 +82,7 @@ export function CrowdMeter({
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-800">
-            <Clock className="h-4 w-4 text-tiu-blue" />
+            <Clock className="h-4 w-4 text-tiu-blue" aria-hidden="true" />
             <span>Est. Wait: {crowd.estimatedWaitMins} min</span>
           </div>
           {crowd.nextRecommendedSlot && (
@@ -97,11 +97,18 @@ export function CrowdMeter({
       </div>
 
       <div className="mt-3">
-        <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-500">
+        <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
           <span>Break-Time Counter Load</span>
           <span>{crowd.utilizationPercent}% capacity</span>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div
+          role="progressbar"
+          aria-label="Break-time counter utilization"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={crowd.utilizationPercent}
+          className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
+        >
           <div
             className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
             style={{ width: `${crowd.utilizationPercent}%` }}

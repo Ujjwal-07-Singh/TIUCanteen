@@ -96,7 +96,7 @@ export function BudgetFriendlyMeals({
                     setMaxPriceRupees(limit);
                     setShowAll(false);
                   }}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
                     active
                       ? "bg-tiu-navy text-white shadow-sm ring-2 ring-tiu-navy/20"
                       : "border border-emerald-200 bg-white text-slate-800 hover:border-emerald-400"
@@ -105,7 +105,7 @@ export function BudgetFriendlyMeals({
                   <IndianRupee className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Under ₹{limit}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                    className={`rounded-full px-1.5 py-0.5 text-xs ${
                       active
                         ? "bg-white/20 text-white"
                         : "bg-emerald-100 text-emerald-900"
@@ -121,7 +121,11 @@ export function BudgetFriendlyMeals({
 
         {/* Simple Affordable Option Filter */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="group"
+            aria-label="Filter affordable meals by type"
+            className="flex flex-wrap items-center gap-1.5"
+          >
             {(
               [
                 { id: "ALL", label: "All Affordable" },
@@ -138,10 +142,10 @@ export function BudgetFriendlyMeals({
                   setTypeFilter(tab.id);
                   setShowAll(false);
                 }}
-                className={`min-h-[36px] rounded-full px-3 text-xs font-bold transition ${
+                className={`min-h-[44px] rounded-full px-3.5 text-xs font-bold transition ${
                   typeFilter === tab.id
                     ? "bg-emerald-700 text-white shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 {tab.label}
@@ -153,10 +157,10 @@ export function BudgetFriendlyMeals({
             type="button"
             aria-pressed={inStockOnly}
             onClick={() => setInStockOnly((v) => !v)}
-            className={`min-h-[36px] rounded-full px-3 text-xs font-bold transition ${
+            className={`min-h-[44px] rounded-full px-3.5 text-xs font-bold transition ${
               inStockOnly
                 ? "bg-tiu-navy text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
             }`}
           >
             Available Now Only

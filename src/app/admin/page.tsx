@@ -112,8 +112,16 @@ export default function AdminPage() {
 
   async function handleCreateSlot(e: React.FormEvent) {
     e.preventDefault();
-    setCreatingSlot(true);
     setSlotError(null);
+    if (newBreakName.trim().length < 2) {
+      setSlotError("Enter a break name of at least 2 characters.");
+      return;
+    }
+    if (newEndTime <= newStartTime) {
+      setSlotError("Slot end time must be after start time.");
+      return;
+    }
+    setCreatingSlot(true);
     try {
       const res = await fetch("/api/slots", {
         method: "POST",
@@ -267,66 +275,83 @@ export default function AdminPage() {
 
         {/* Create New Break Slot */}
         <form
+          noValidate
           onSubmit={handleCreateSlot}
           className="mb-5 grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-12"
         >
           <div className="sm:col-span-4">
-            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+            <label
+              htmlFor="new-slot-break-name"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Break Name
             </label>
             <input
+              id="new-slot-break-name"
               type="text"
               required
               minLength={2}
               value={newBreakName}
               onChange={(e) => setNewBreakName(e.target.value)}
               placeholder="e.g. Evening Lab Break"
-              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold"
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+            <label
+              htmlFor="new-slot-start"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Start
             </label>
             <input
+              id="new-slot-start"
               type="time"
               required
               value={newStartTime}
               onChange={(e) => setNewStartTime(e.target.value)}
-              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold"
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-900"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+            <label
+              htmlFor="new-slot-end"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               End
             </label>
             <input
+              id="new-slot-end"
               type="time"
               required
               value={newEndTime}
               onChange={(e) => setNewEndTime(e.target.value)}
-              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold"
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-900"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-[11px] font-bold text-slate-700">
+            <label
+              htmlFor="new-slot-max-orders"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Max Orders
             </label>
             <input
+              id="new-slot-max-orders"
               type="number"
               required
               min={1}
               max={200}
               value={newMaxOrders}
               onChange={(e) => setNewMaxOrders(e.target.value)}
-              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold"
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900"
             />
           </div>
           <div className="flex items-end sm:col-span-2">
             <button
               type="submit"
               disabled={creatingSlot}
-              className="min-h-[40px] w-full rounded-lg bg-tiu-navy px-3 text-xs font-extrabold text-white hover:bg-tiu-blue disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-lg bg-tiu-navy px-3 text-xs font-extrabold text-white hover:bg-tiu-blue disabled:opacity-50"
             >
               {creatingSlot ? "Adding..." : "+ Add Slot"}
             </button>
@@ -368,47 +393,52 @@ export default function AdminPage() {
                     <button
                       type="button"
                       disabled={busySlotId === slot.id}
+                      aria-label={`${isEditing ? "Cancel editing" : "Edit"} ${slot.breakName}`}
                       onClick={() =>
                         isEditing
                           ? setEditingSlotId(null)
                           : startEditingSlot(slot)
                       }
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       {isEditing ? "Cancel" : "Edit"}
                     </button>
                     <button
                       type="button"
                       disabled={busySlotId === slot.id || slot.maxOrders <= 5}
+                      aria-label={`Decrease max orders for ${slot.breakName} by 5`}
                       onClick={() =>
                         void updateSlot(slot.id, {
                           maxOrders: slot.maxOrders - 5,
                         })
                       }
-                      className="min-h-[38px] rounded-lg border border-slate-300 px-3 text-xs font-bold hover:bg-slate-100 disabled:opacity-40"
+                      className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
                     >
                       -5 Cap
                     </button>
                     <button
                       type="button"
                       disabled={busySlotId === slot.id}
+                      aria-label={`Increase max orders for ${slot.breakName} by 5`}
                       onClick={() =>
                         void updateSlot(slot.id, {
                           maxOrders: slot.maxOrders + 5,
                         })
                       }
-                      className="min-h-[38px] rounded-lg border border-slate-300 px-3 text-xs font-bold hover:bg-slate-100"
+                      className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
                     >
                       +5 Cap
                     </button>
                     <button
                       type="button"
                       disabled={busySlotId === slot.id}
+                      aria-pressed={slot.isActive}
+                      aria-label={`${slot.isActive ? "Pause" : "Activate"} ${slot.breakName}`}
                       onClick={() =>
                         void updateSlot(slot.id, { isActive: !slot.isActive })
                       }
-                      className={`min-h-[38px] rounded-lg px-3 text-xs font-extrabold ${
+                      className={`min-h-[44px] rounded-lg px-3.5 text-xs font-extrabold ${
                         slot.isActive
                           ? "bg-emerald-100 text-emerald-900 hover:bg-rose-100 hover:text-rose-900"
                           : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
@@ -489,25 +519,33 @@ export default function AdminPage() {
           className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-name"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Item Name
             </label>
             <input
+              id="admin-item-name"
               type="text"
               required
               minLength={2}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Aloo Paratha Combo"
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-price"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Price (₹)
             </label>
             <input
+              id="admin-item-price"
               type="number"
               required
               min={5}
@@ -515,33 +553,41 @@ export default function AdminPage() {
               step="0.01"
               value={priceRupees}
               onChange={(e) => setPriceRupees(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-desc"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Short Description
             </label>
             <input
+              id="admin-item-desc"
               type="text"
               required
               minLength={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Served hot with curd and pickle."
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-category"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Category
             </label>
             <select
+              id="admin-item-category"
               value={category}
               onChange={(e) => setCategory(e.target.value as MenuCategory)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
             >
               <option value="Beverages & Mocktails">Beverages &amp; Mocktails</option>
               <option value="Maggi & Combos">Maggi &amp; Combos</option>
@@ -554,13 +600,17 @@ export default function AdminPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-dietary"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Dietary Tag
             </label>
             <select
+              id="admin-item-dietary"
               value={dietaryTag}
               onChange={(e) => setDietaryTag(e.target.value as DietaryTag)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
             >
               <option value="veg">Veg</option>
               <option value="vegan">Vegan</option>
@@ -569,47 +619,63 @@ export default function AdminPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-prep"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Prep Time (mins)
             </label>
             <input
+              id="admin-item-prep"
               type="number"
               required
               min={1}
               max={45}
               value={prepTimeMins}
               onChange={(e) => setPrepTimeMins(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label
+              htmlFor="admin-item-stock"
+              className="mb-1 block text-xs font-bold text-slate-700"
+            >
               Daily Stock
             </label>
             <input
+              id="admin-item-stock"
               type="number"
               required
               min={1}
               max={500}
               value={dailyStock}
               onChange={(e) => setDailyStock(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-slate-800 sm:col-span-2">
+          <label
+            htmlFor="admin-item-quickgrab"
+            className="flex min-h-[44px] items-center gap-2 text-sm font-semibold text-slate-800 sm:col-span-2"
+          >
             <input
+              id="admin-item-quickgrab"
               type="checkbox"
               checked={isQuickGrab}
               onChange={(e) => setIsQuickGrab(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300"
+              className="h-5 w-5 rounded border-slate-300"
             />
             Mark as Express Quick-Grab item (~1–2 min pickup lane)
           </label>
 
           {feedback && (
-            <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-800 sm:col-span-2">
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900 sm:col-span-2"
+            >
               {feedback}
             </div>
           )}
@@ -640,7 +706,11 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-xs font-bold">
+          <div
+            role="group"
+            aria-label="Filter inventory by availability status"
+            className="flex flex-wrap gap-1.5 text-xs font-bold"
+          >
             {(
               [
                 {
@@ -656,7 +726,7 @@ export default function AdminPage() {
                 {
                   id: "limited_stock",
                   label: `Limited Stock (${inventoryStats.limited})`,
-                  activeClass: "bg-amber-600 text-white",
+                  activeClass: "bg-amber-700 text-white",
                 },
                 {
                   id: "sold_out",
@@ -668,11 +738,12 @@ export default function AdminPage() {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={statusFilter === tab.id}
                 onClick={() => setStatusFilter(tab.id)}
-                className={`min-h-[34px] rounded-full px-3 transition ${
+                className={`min-h-[44px] rounded-full px-3.5 transition ${
                   statusFilter === tab.id
                     ? tab.activeClass
-                    : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    : "border border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
                 }`}
               >
                 {tab.label}
@@ -682,19 +753,28 @@ export default function AdminPage() {
         </div>
 
         <div className="relative mt-4">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <label htmlFor="admin-inventory-search" className="sr-only">
+            Search menu items or category
+          </label>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+          />
           <input
+            id="admin-inventory-search"
             type="search"
             value={inventoryQuery}
             onChange={(e) => setInventoryQuery(e.target.value)}
             placeholder="Search menu items or category..."
-            aria-label="Search menu inventory"
-            className="min-h-[42px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-tiu-navy"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
           />
         </div>
 
         {inventoryError && (
-          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-900"
+          >
             {inventoryError}
           </div>
         )}
@@ -735,35 +815,42 @@ export default function AdminPage() {
                     <button
                       type="button"
                       disabled={busy || item.dailyStock <= 0}
+                      aria-label={`Decrease stock of ${item.name} by 5`}
                       onClick={() => adjustStock(-5)}
-                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                      className="min-h-[40px] min-w-[36px] rounded-lg px-2 text-slate-800 hover:bg-slate-200 disabled:opacity-40"
                     >
                       -5
                     </button>
                     <button
                       type="button"
                       disabled={busy || item.dailyStock <= 0}
+                      aria-label={`Decrease stock of ${item.name} by 1`}
                       onClick={() => adjustStock(-1)}
-                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                      className="min-h-[40px] min-w-[36px] rounded-lg px-2 text-slate-800 hover:bg-slate-200 disabled:opacity-40"
                     >
                       -1
                     </button>
-                    <span className="min-w-[44px] text-center font-extrabold text-slate-900">
+                    <span
+                      aria-label={`${item.dailyStock} units in stock for ${item.name}`}
+                      className="min-w-[44px] text-center font-extrabold text-slate-900"
+                    >
                       {item.dailyStock}
                     </span>
                     <button
                       type="button"
                       disabled={busy || item.dailyStock >= 500}
+                      aria-label={`Increase stock of ${item.name} by 1`}
                       onClick={() => adjustStock(1)}
-                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                      className="min-h-[40px] min-w-[36px] rounded-lg px-2 text-slate-800 hover:bg-slate-200 disabled:opacity-40"
                     >
                       +1
                     </button>
                     <button
                       type="button"
                       disabled={busy || item.dailyStock >= 500}
+                      aria-label={`Increase stock of ${item.name} by 5`}
                       onClick={() => adjustStock(5)}
-                      className="min-h-[34px] rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                      className="min-h-[40px] min-w-[36px] rounded-lg px-2 text-slate-800 hover:bg-slate-200 disabled:opacity-40"
                     >
                       +5
                     </button>
@@ -772,6 +859,7 @@ export default function AdminPage() {
                   <button
                     type="button"
                     disabled={busy}
+                    aria-label={`${availability.canOrder ? "Mark Sold Out" : "Restock +20"} for ${item.name}`}
                     onClick={() =>
                       void updateMenuInventory(
                         item.id,
@@ -783,7 +871,7 @@ export default function AdminPage() {
                             }
                       )
                     }
-                    className={`min-h-[36px] rounded-xl px-3 text-xs font-extrabold transition disabled:opacity-50 ${
+                    className={`min-h-[44px] rounded-xl px-3.5 text-xs font-extrabold transition disabled:opacity-50 ${
                       availability.canOrder
                         ? "bg-rose-100 text-rose-900 hover:bg-rose-200"
                         : "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"

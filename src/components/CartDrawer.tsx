@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -67,6 +67,8 @@ export function CartDrawer() {
       ? crypto.randomUUID()
       : `key-${Date.now()}`
   );
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const triggerElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!nameInput && studentName) setNameInput(studentName);
@@ -75,11 +77,23 @@ export function CartDrawer() {
 
   useEffect(() => {
     if (!isDrawerOpen) return;
+    triggerElementRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const raf = requestAnimationFrame(() => closeButtonRef.current?.focus());
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeDrawer();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      if (triggerElementRef.current?.isConnected) {
+        triggerElementRef.current.focus();
+      }
+    };
   }, [isDrawerOpen, closeDrawer]);
 
   const menuById = useMemo(
@@ -152,6 +166,8 @@ export function CartDrawer() {
     const validationError = validateCheckoutSubmission({
       studentName: nameInput,
       studentId: rollInput,
+      paymentMethod,
+      cardLast4,
       splitEnabled,
       splitMembers,
     });
@@ -236,41 +252,47 @@ export function CartDrawer() {
       onClick={closeDrawer}
     >
       <aside
-        aria-label="Quick Pre-Order Drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-drawer-title"
         onClick={(e) => e.stopPropagation()}
         className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-tiu-navy px-5 py-4 text-white">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-tiu-saffron" />
+            <ShoppingBag className="h-5 w-5 text-tiu-saffron" aria-hidden="true" />
             <div>
-              <h2 className="text-base font-extrabold leading-tight">
+              <h2
+                id="cart-drawer-title"
+                className="text-base font-extrabold leading-tight"
+              >
                 Quick Pre-Order Tray ({totalItems})
               </h2>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-xs text-slate-200">
                 Reserve a break slot &amp; get your token instantly
               </p>
             </div>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             aria-label="Close pre-order tray"
             onClick={closeDrawer}
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {cart.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-            <ShoppingBag className="h-12 w-12 text-slate-300" />
+            <ShoppingBag className="h-12 w-12 text-slate-400" aria-hidden="true" />
             <h3 className="mt-3 text-base font-bold text-slate-900">
               Your tray is empty
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
-              Tap <strong>+ Add</strong> on any menu item to reserve a break
+            <p className="mt-1 text-sm text-slate-600">
+              Tap <strong>Add to Cart</strong> on any menu item to reserve a break
               pickup slot.
             </p>
             <button
@@ -283,6 +305,7 @@ export function CartDrawer() {
           </div>
         ) : (
           <form
+            noValidate
             onSubmit={handleCheckout}
             className="flex flex-1 flex-col overflow-hidden"
           >
@@ -322,7 +345,7 @@ export function CartDrawer() {
                                 onClick={() =>
                                   setQuantity(entry.menuItemId, availableStock)
                                 }
-                                className="rounded-lg bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-200"
+                                className="min-h-[40px] rounded-lg bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950 hover:bg-amber-200"
                               >
                                 Set to {availableStock}
                               </button>
@@ -330,7 +353,7 @@ export function CartDrawer() {
                             <button
                               type="button"
                               onClick={() => setQuantity(entry.menuItemId, 0)}
-                              className="rounded-lg bg-rose-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-rose-700"
+                              className="min-h-[40px] rounded-lg bg-rose-700 px-3 py-1 text-xs font-bold text-white hover:bg-rose-800"
                             >
                               Remove
                             </button>
@@ -408,11 +431,14 @@ export function CartDrawer() {
                               type="button"
                               aria-label={`Decrease ${entry.name}`}
                               onClick={() => decrementItem(entry.menuItemId)}
-                              className="flex h-8 w-8 items-center justify-center text-slate-700 hover:bg-slate-200/70"
+                              className="flex h-10 w-10 items-center justify-center text-slate-800 hover:bg-slate-200/70"
                             >
-                              <Minus className="h-3.5 w-3.5" />
+                              <Minus className="h-4 w-4" aria-hidden="true" />
                             </button>
-                            <span className="min-w-[22px] text-center text-xs font-bold">
+                            <span
+                              aria-label={`${entry.quantity} in tray`}
+                              className="min-w-[24px] text-center text-xs font-bold text-slate-900"
+                            >
                               {entry.quantity}
                             </span>
                             <button
@@ -422,9 +448,9 @@ export function CartDrawer() {
                               onClick={() => {
                                 if (liveItem) addItem(liveItem);
                               }}
-                              className="flex h-8 w-8 items-center justify-center text-slate-700 hover:bg-slate-200/70 disabled:opacity-40"
+                              className="flex h-10 w-10 items-center justify-center text-slate-800 hover:bg-slate-200/70 disabled:opacity-40"
                             >
-                              <Plus className="h-3.5 w-3.5" />
+                              <Plus className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </div>
                           <span className="min-w-[52px] text-right text-xs font-extrabold text-slate-900">
@@ -453,7 +479,11 @@ export function CartDrawer() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div
+                  role="group"
+                  aria-label="Break pickup window"
+                  className="grid grid-cols-2 gap-2"
+                >
                   {slots.map((slot) => {
                     const left = Math.max(0, slot.maxOrders - slot.reservedCount);
                     const full = !slot.isActive || left === 0;
@@ -463,19 +493,20 @@ export function CartDrawer() {
                         key={slot.id}
                         type="button"
                         disabled={full}
+                        aria-pressed={active}
                         onClick={() => setSelectedSlotId(slot.id)}
-                        className={`rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                        className={`min-h-[52px] rounded-xl border px-2.5 py-2 text-left text-xs transition ${
                           full
-                            ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                            ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"
                             : active
                               ? "border-tiu-navy bg-tiu-navy/5 ring-2 ring-tiu-navy"
-                              : "border-slate-200 bg-white hover:border-slate-300"
+                              : "border-slate-300 bg-white hover:border-slate-400"
                         }`}
                       >
                         <div className="font-bold text-slate-900">
                           {slot.label}
                         </div>
-                        <div className="mt-0.5 text-[11px] font-semibold">
+                        <div className="mt-0.5 text-xs font-semibold">
                           {full
                             ? slot.isActive
                               ? "FULL"
@@ -490,29 +521,63 @@ export function CartDrawer() {
 
               {/* Student Details */}
               <div className="space-y-2.5">
-                <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">
+                <span className="block text-xs font-bold uppercase tracking-wide text-slate-600">
                   Student Pass Info
                 </span>
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Your Name (e.g. Ananya Roy)"
-                  className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-tiu-navy"
-                />
-                <input
-                  type="text"
-                  required
-                  minLength={3}
-                  value={rollInput}
-                  onChange={(e) => setRollInput(e.target.value)}
-                  placeholder="TIU Roll / ID (e.g. TIU24CSE108)"
-                  className="min-h-[42px] w-full rounded-xl border border-slate-300 px-3 text-sm uppercase outline-none focus:border-tiu-navy"
-                />
+                <div>
+                  <label
+                    htmlFor="drawer-student-name"
+                    className="mb-1 block text-xs font-bold text-slate-700"
+                  >
+                    Full Name
+                  </label>
+                  <input
+                    id="drawer-student-name"
+                    type="text"
+                    required
+                    minLength={2}
+                    aria-invalid={
+                      Boolean(errorMessage?.toLowerCase().includes("name"))
+                    }
+                    aria-describedby={
+                      errorMessage ? "drawer-checkout-error" : undefined
+                    }
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="e.g. Ananya Roy"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="drawer-student-id"
+                    className="mb-1 block text-xs font-bold text-slate-700"
+                  >
+                    TIU Student ID / Roll No.
+                  </label>
+                  <input
+                    id="drawer-student-id"
+                    type="text"
+                    required
+                    minLength={3}
+                    aria-invalid={
+                      Boolean(errorMessage?.toLowerCase().includes("student id"))
+                    }
+                    aria-describedby={
+                      errorMessage ? "drawer-checkout-error" : undefined
+                    }
+                    value={rollInput}
+                    onChange={(e) => setRollInput(e.target.value)}
+                    placeholder="e.g. TIU24CSE108"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm uppercase text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
+                  />
+                </div>
 
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                <div
+                  role="group"
+                  aria-label="Payment method"
+                  className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                >
                   {(
                     [
                       { id: "card", label: "💳 Card" },
@@ -524,17 +589,18 @@ export function CartDrawer() {
                     <button
                       key={pm.id}
                       type="button"
+                      aria-pressed={paymentMethod === pm.id}
                       onClick={() => setPaymentMethod(pm.id)}
-                      className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl border text-xs font-bold ${
+                      className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border text-xs font-bold ${
                         paymentMethod === pm.id
                           ? "border-tiu-navy bg-tiu-navy text-white"
-                          : "border-slate-200 bg-white text-slate-700"
+                          : "border-slate-300 bg-white text-slate-800"
                       }`}
                     >
                       {paymentMethod === pm.id ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <CreditCard className="h-3.5 w-3.5" />
+                        <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                       {pm.label}
                     </button>
@@ -543,20 +609,27 @@ export function CartDrawer() {
 
                 {paymentMethod === "card" && !splitEnabled && (
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                    <span className="font-bold text-slate-700">
+                    <label
+                      htmlFor="drawer-card-last4"
+                      className="font-bold text-slate-700"
+                    >
                       Card Ending In
-                    </span>
+                    </label>
                     <input
+                      id="drawer-card-last4"
                       type="text"
                       inputMode="numeric"
                       maxLength={4}
+                      aria-invalid={
+                        Boolean(errorMessage?.toLowerCase().includes("digits"))
+                      }
                       value={cardLast4}
                       onChange={(e) =>
                         setCardLast4(
                           e.target.value.replace(/\D/g, "").slice(0, 4)
                         )
                       }
-                      className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-bold text-slate-900"
+                      className="min-h-[40px] w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-bold text-slate-900"
                     />
                   </div>
                 )}
@@ -570,7 +643,10 @@ export function CartDrawer() {
               />
 
               {(!liveDataLoaded || !hasValidSlot || hasUnavailableItem) && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
+                <div
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950"
+                >
                   {!liveDataLoaded
                     ? "Syncing live break slots and stock..."
                     : !hasValidSlot
@@ -580,9 +656,13 @@ export function CartDrawer() {
               )}
 
               {errorMessage && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                <div
+                  id="drawer-checkout-error"
+                  role="alert"
+                  className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"
+                >
                   <div className="flex items-start gap-2 font-bold">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errorMessage}</span>
                   </div>
                   {suggestedSlot && (
@@ -593,7 +673,7 @@ export function CartDrawer() {
                         setErrorMessage(null);
                         setSuggestedSlot(null);
                       }}
-                      className="mt-2 rounded-lg bg-rose-900 px-3 py-1 text-xs font-bold text-white"
+                      className="mt-2 min-h-[40px] rounded-lg bg-rose-900 px-3 py-1 text-xs font-bold text-white"
                     >
                       Switch to {suggestedSlot.label}
                     </button>

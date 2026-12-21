@@ -46,7 +46,7 @@ export function Navbar() {
               <div className="text-base font-extrabold leading-tight tracking-tight">
                 TIUCanteen
               </div>
-              <div className="hidden text-[11px] font-medium text-slate-300 sm:block">
+              <div className="hidden text-xs font-medium text-slate-200 sm:block">
                 Skip the Break Queue
               </div>
             </div>
@@ -68,16 +68,17 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition ${
                     isActive
                       ? "bg-white text-tiu-navy shadow-sm"
-                      : "text-slate-200 hover:bg-white/10 hover:text-white"
+                      : "text-slate-100 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                   <span>{link.label}</span>
                   {link.href === "/orders" && activeOrder && (
-                    <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-extrabold text-white">
                       {activeOrder.tokenCode}
                     </span>
                   )}
@@ -91,24 +92,26 @@ export function Navbar() {
             <div className="hidden items-center gap-1 rounded-xl bg-white/10 p-1 sm:flex">
               <Link
                 href="/kitchen"
-                className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                aria-current={pathname.startsWith("/kitchen") ? "page" : undefined}
+                className={`flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   pathname.startsWith("/kitchen")
                     ? "bg-white text-tiu-navy"
-                    : "text-slate-200 hover:text-white"
+                    : "text-slate-100 hover:text-white"
                 }`}
               >
-                <ChefHat className="h-3.5 w-3.5" />
+                <ChefHat className="h-3.5 w-3.5" aria-hidden="true" />
                 Kitchen
               </Link>
               <Link
                 href="/admin"
-                className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+                className={`flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   pathname.startsWith("/admin")
                     ? "bg-white text-tiu-navy"
-                    : "text-slate-200 hover:text-white"
+                    : "text-slate-100 hover:text-white"
                 }`}
               >
-                <Settings className="h-3.5 w-3.5" />
+                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                 Admin
               </Link>
             </div>
@@ -116,18 +119,22 @@ export function Navbar() {
             {/* Mobile compact staff link */}
             <Link
               href={isStaffRoute ? "/" : "/kitchen"}
-              className="flex min-h-[38px] items-center gap-1 rounded-xl bg-white/10 px-2.5 text-xs font-bold text-slate-100 sm:hidden"
+              aria-label={
+                isStaffRoute ? "Switch to student menu" : "Open kitchen staff view"
+              }
+              className="flex min-h-[44px] items-center gap-1 rounded-xl bg-white/10 px-3 text-xs font-bold text-slate-100 sm:hidden"
             >
-              <ChefHat className="h-3.5 w-3.5" />
+              <ChefHat className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isStaffRoute ? "Student" : "Staff"}</span>
             </Link>
 
             <button
               type="button"
               onClick={openDrawer}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-tiu-saffron px-3.5 text-xs font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400"
+              aria-label={`Open pre-order tray (${totalItems} items)`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-tiu-saffron px-3.5 text-xs font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400"
             >
-              <ShoppingBag className="h-4 w-4" />
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
               <span>{totalItems > 0 ? `${totalItems} • ${formatPricePaise(totalPaise)}` : "Tray"}</span>
             </button>
           </div>
@@ -150,11 +157,12 @@ export function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-                isActive ? "text-tiu-navy" : "text-slate-500"
+              aria-current={isActive ? "page" : undefined}
+              className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-bold ${
+                isActive ? "text-tiu-navy" : "text-slate-600"
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
               <span>{link.label}</span>
             </Link>
           );
@@ -163,9 +171,10 @@ export function Navbar() {
         <button
           type="button"
           onClick={openDrawer}
-          className="relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-tiu-navy"
+          aria-label={`Open pre-order tray (${totalItems} items)`}
+          className="relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-bold text-tiu-navy"
         >
-          <ShoppingBag className="h-5 w-5" />
+          <ShoppingBag className="h-5 w-5" aria-hidden="true" />
           <span>Tray ({totalItems})</span>
         </button>
       </nav>

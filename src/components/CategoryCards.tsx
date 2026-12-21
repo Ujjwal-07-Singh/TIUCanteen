@@ -45,7 +45,7 @@ export function CategoryCards({
           <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
             Browse by Food Category
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-600">
             Tap any category to filter the menu instantly
           </p>
         </div>
@@ -54,14 +54,14 @@ export function CategoryCards({
           <button
             type="button"
             onClick={() => onSelect("ALL")}
-            className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-tiu-blue hover:bg-slate-200"
+            className="min-h-[44px] rounded-lg bg-slate-100 px-3 text-xs font-bold text-tiu-blue hover:bg-slate-200"
           >
             Reset to All Items
           </button>
         )}
       </div>
 
-      <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0 lg:grid-cols-8">
+      <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-2 pt-1 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:py-0 lg:grid-cols-8">
         {categories.map((cat) => {
           const Icon = CATEGORY_ICONS[cat.id];
           const isActive = selectedCategory === cat.id;
@@ -82,12 +82,13 @@ export function CategoryCards({
               <div className="relative h-20 w-full overflow-hidden bg-slate-100 sm:h-20">
                 <Image
                   src={cat.imageUrl}
-                  alt={cat.label}
+                  alt={`${cat.label} food category preview`}
                   fill
                   sizes="(max-width: 640px) 140px, 160px"
                   className="object-cover transition duration-300 group-hover:scale-105"
                 />
                 <div
+                  aria-hidden="true"
                   className={`absolute inset-0 ${
                     isActive
                       ? "bg-gradient-to-t from-tiu-navy/85 via-tiu-navy/25 to-transparent"
@@ -97,17 +98,21 @@ export function CategoryCards({
 
                 {/* Icon Badge */}
                 <span
+                  aria-hidden="true"
                   className={`absolute left-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-lg shadow-sm ${
                     isActive
                       ? "bg-tiu-saffron text-tiu-navy"
                       : "bg-white/90 text-tiu-navy backdrop-blur-sm"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
 
                 {isActive && (
-                  <CheckCircle2 className="absolute right-2 top-2 h-4 w-4 text-tiu-saffron drop-shadow" />
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="absolute right-2 top-2 h-4 w-4 text-tiu-saffron drop-shadow"
+                  />
                 )}
               </div>
 
@@ -117,8 +122,8 @@ export function CategoryCards({
                   {cat.label}
                 </div>
                 <div
-                  className={`mt-1 text-[10px] font-semibold ${
-                    isActive ? "text-slate-200" : "text-slate-500"
+                  className={`mt-1 text-xs font-semibold ${
+                    isActive ? "text-slate-100" : "text-slate-600"
                   }`}
                 >
                   {cat.count} {cat.count === 1 ? "item" : "items"}

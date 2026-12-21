@@ -62,7 +62,7 @@ export function MenuCard({
           {item.imageUrl ? (
             <Image
               src={item.imageUrl}
-              alt={item.name}
+              alt={`${item.name} — ${dietary.label} ${item.category} item${soldOut ? " (currently sold out)" : ""}`}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               className={`object-cover transition duration-300 ${
@@ -70,16 +70,16 @@ export function MenuCard({
               }`}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
-              <UtensilsCrossed className="h-10 w-10" />
+            <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-600">
+              <UtensilsCrossed className="h-10 w-10" aria-hidden="true" />
             </div>
           )}
 
           {/* Top-left Quick-Grab & Availability Badges */}
           <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
             {item.isQuickGrab && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[11px] font-extrabold text-tiu-navy shadow-sm backdrop-blur-sm">
-                <Zap className="h-3 w-3 fill-tiu-navy text-tiu-navy" />
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-tiu-navy shadow-sm backdrop-blur-sm">
+                <Zap className="h-3 w-3 fill-tiu-navy text-tiu-navy" aria-hidden="true" />
                 Quick-Grab
               </span>
             )}
@@ -95,7 +95,7 @@ export function MenuCard({
               {priceBadgeText}
             </span>
             {quantity > 0 && (
-              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+              <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-extrabold text-white shadow">
                 {quantity} in cart
               </span>
             )}
@@ -107,11 +107,12 @@ export function MenuCard({
           <div className="flex items-center gap-1.5">
             <span
               title={dietary.label}
+              aria-label={`Dietary type: ${dietary.label}`}
               className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border bg-white ${dietary.border}`}
             >
-              <span className={`h-2 w-2 rounded-full ${dietary.dot}`} />
+              <span className={`h-2 w-2 rounded-full ${dietary.dot}`} aria-hidden="true" />
             </span>
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               {item.category}
             </span>
           </div>
@@ -119,7 +120,7 @@ export function MenuCard({
           <h3 className="mt-2 text-base font-bold text-slate-900">
             {item.name}
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <p className="mt-1 text-sm leading-relaxed text-slate-700">
             {item.description}
           </p>
 
@@ -139,19 +140,19 @@ export function MenuCard({
           <div className="text-base font-extrabold text-slate-900">
             {priceBadgeText}
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+          <div className="flex items-center gap-1.5 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1 font-medium">
-              <Timer className="h-3.5 w-3.5 text-slate-400" />
+              <Timer className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
               ~{item.prepTimeMins} min
             </span>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <span
               className={
                 soldOut
-                  ? "font-bold text-rose-700"
+                  ? "font-bold text-rose-800"
                   : availability.isLimited
-                    ? "font-semibold text-amber-700"
-                    : "font-medium text-emerald-700"
+                    ? "font-semibold text-amber-800"
+                    : "font-semibold text-emerald-800"
               }
             >
               {soldOut ? "Sold Out" : `${availability.remainingStock} left`}

@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
+  Lock,
   RotateCcw,
   Search,
   SearchX,
@@ -185,11 +188,11 @@ export function StudentHomeClient({
                 className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 transition hover:border-emerald-300"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                    <Ticket className="h-6 w-6" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-700 text-white">
+                    <Ticket className="h-6 w-6" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                    <div className="text-xs font-bold uppercase tracking-wide text-emerald-900">
                       Active Order Token • {activeStudentOrder.slotLabel}
                     </div>
                     <div className="text-lg font-extrabold text-slate-900">
@@ -200,15 +203,15 @@ export function StudentHomeClient({
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-5 w-5 text-emerald-700" />
+                <ArrowRight className="h-5 w-5 text-emerald-800" aria-hidden="true" />
               </Link>
             )}
 
             {recentOrders.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div>
-                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <ArrowRight className="h-3.5 w-3.5 text-tiu-blue" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
+                    <ArrowRight className="h-3.5 w-3.5 text-tiu-blue" aria-hidden="true" />
                     1-Tap Reorder Favorite
                   </div>
                   <div className="mt-0.5 text-sm font-bold text-slate-900">
@@ -216,7 +219,7 @@ export function StudentHomeClient({
                       .map((i) => `${i.quantity}× ${i.name}`)
                       .join(", ")}
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-slate-600">
                     Last paid {formatPricePaise(recentOrders[0].totalPaise)}
                   </div>
                 </div>
@@ -266,22 +269,31 @@ export function StudentHomeClient({
                   key={slot.id}
                   className={`min-w-[165px] shrink-0 rounded-xl border px-3 py-2 text-xs ${
                     isFull
-                      ? "border-slate-200 bg-slate-100 text-slate-400"
+                      ? "border-slate-200 bg-slate-100 text-slate-600"
                       : left <= 3
                         ? "border-amber-200 bg-amber-50 text-amber-950"
                         : "border-emerald-200 bg-emerald-50/60 text-slate-800"
                   }`}
                 >
-                  <div className="font-bold">{slot.label}</div>
-                  <div className="truncate text-[11px] opacity-80">
+                  <div className="font-bold text-slate-900">{slot.label}</div>
+                  <div className="truncate text-xs text-slate-600">
                     {slot.breakName}
                   </div>
-                  <div className="mt-1 font-bold">
-                    {isFull
-                      ? slot.isActive
-                        ? "Slot Full"
-                        : "Paused"
-                      : `${left}/${slot.maxOrders} spots open`}
+                  <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                    {isFull ? (
+                      <Lock className="h-3 w-3 shrink-0 text-rose-700" aria-hidden="true" />
+                    ) : left <= 3 ? (
+                      <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-700" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isFull
+                        ? slot.isActive
+                          ? "Slot Full"
+                          : "Paused"
+                        : `${left}/${slot.maxOrders} spots open`}
+                    </span>
                   </div>
                 </div>
               );
@@ -307,7 +319,7 @@ export function StudentHomeClient({
               <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-1.5">
                 Canteen Menu &amp; Price List
               </h2>
-              <p className="text-sm text-slate-600">
+              <p aria-live="polite" className="text-sm text-slate-600">
                 Showing{" "}
                 <span className="font-bold text-slate-900">
                   {filteredMenu.length}
@@ -328,50 +340,63 @@ export function StudentHomeClient({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-800 transition hover:bg-rose-100"
+                className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-800 transition hover:bg-rose-100"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Clear Filters
               </button>
             )}
           </div>
 
           {/* Prominent Search & Multi-Filter Control Panel */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div
+            role="search"
+            aria-label="Filter canteen menu"
+            className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+          >
             {/* Search Input + Quick Sort */}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <label htmlFor="menu-search-input" className="sr-only">
+                  Search your favourite food
+                </label>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
+                />
                 <input
+                  id="menu-search-input"
                   type="search"
-                  aria-label="Search food items"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search your favourite food..."
-                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-11 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-tiu-navy focus:bg-white focus:ring-2 focus:ring-tiu-navy/15"
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-11 pr-12 text-sm font-medium text-slate-900 placeholder:text-slate-500 transition focus:border-tiu-navy focus:bg-white"
                 />
                 {search && (
                   <button
                     type="button"
                     aria-label="Clear search"
                     onClick={() => setSearch("")}
-                    className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
               <div className="flex items-center gap-2">
+                <label htmlFor="menu-sort-select" className="sr-only">
+                  Sort menu items
+                </label>
                 <SlidersHorizontal
-                  className="h-4 w-4 shrink-0 text-slate-500"
+                  className="h-4 w-4 shrink-0 text-slate-600"
                   aria-hidden="true"
                 />
                 <select
-                  aria-label="Sort menu"
+                  id="menu-sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as MenuSortOption)}
-                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 outline-none focus:border-tiu-navy md:w-48"
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 focus:border-tiu-navy md:w-48"
                 >
                   <option value="popular">Sort: Popular</option>
                   <option value="price_asc">Price: Low to High</option>
@@ -383,7 +408,7 @@ export function StudentHomeClient({
 
             {/* Popular Search Keyword Chips */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="font-semibold text-slate-500 mr-1">
+              <span className="font-semibold text-slate-600 mr-1">
                 Quick search:
               </span>
               {QUICK_SEARCH_KEYWORDS.map((kw) => {
@@ -393,8 +418,9 @@ export function StudentHomeClient({
                   <button
                     key={kw}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSearch(active ? "" : kw)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    className={`min-h-[40px] rounded-full px-3 py-1 text-xs font-semibold transition ${
                       active
                         ? "bg-tiu-navy text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -408,8 +434,12 @@ export function StudentHomeClient({
 
             {/* Dietary + Speed & Availability Filters */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+              <div
+                role="group"
+                aria-label="Dietary preference"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">
                   Diet:
                 </span>
                 {(
@@ -425,10 +455,10 @@ export function StudentHomeClient({
                     type="button"
                     aria-pressed={dietary === d.id}
                     onClick={() => setDietary(d.id)}
-                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
                       dietary === d.id
                         ? "bg-slate-900 text-white shadow-sm"
-                        : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                        : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     {d.dot && (
@@ -447,10 +477,10 @@ export function StudentHomeClient({
                   type="button"
                   aria-pressed={quickGrabOnly}
                   onClick={() => setQuickGrabOnly((v) => !v)}
-                  className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition ${
+                  className={`min-h-[44px] rounded-full px-3.5 text-xs font-bold transition ${
                     quickGrabOnly
                       ? "bg-amber-400 text-tiu-navy shadow-sm ring-2 ring-amber-500/40"
-                      : "border border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100"
+                      : "border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
                   }`}
                 >
                   ⚡ Quick-Grab (1–2 min)
@@ -459,10 +489,10 @@ export function StudentHomeClient({
                   type="button"
                   aria-pressed={availableOnly}
                   onClick={() => setAvailableOnly((v) => !v)}
-                  className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition ${
+                  className={`min-h-[44px] rounded-full px-3.5 text-xs font-bold transition ${
                     availableOnly
                       ? "bg-emerald-700 text-white shadow-sm"
-                      : "border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                      : "border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
                   }`}
                 >
                   In Stock Only
@@ -472,8 +502,12 @@ export function StudentHomeClient({
 
             {/* Price Range Filter Row */}
             <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+              <div
+                role="group"
+                aria-label="Price range presets"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">
                   Price:
                 </span>
                 {PRICE_RANGE_PRESETS.map((preset) => {
@@ -498,10 +532,10 @@ export function StudentHomeClient({
                           preset.maxPriceRupees
                         )
                       }
-                      className={`min-h-[36px] rounded-xl px-3 text-xs font-bold transition ${
+                      className={`min-h-[44px] rounded-xl px-3 text-xs font-bold transition ${
                         isActive
                           ? "bg-tiu-navy text-white shadow-sm"
-                          : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          : "border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       }`}
                     >
                       {preset.label}
@@ -511,35 +545,46 @@ export function StudentHomeClient({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-slate-500">Custom ₹:</span>
+                <span className="font-semibold text-slate-600">Custom ₹:</span>
+                <label htmlFor="min-price-input" className="sr-only">
+                  Minimum price in rupees
+                </label>
                 <input
+                  id="min-price-input"
                   type="number"
                   min={0}
                   max={1000}
                   inputMode="numeric"
-                  aria-label="Minimum price in rupees"
+                  aria-invalid={isInvalidPriceRange}
                   value={minPriceInput}
                   onChange={(e) => setMinPriceInput(e.target.value)}
                   placeholder="Min ₹"
-                  className="min-h-[36px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 outline-none focus:border-tiu-navy"
+                  className="min-h-[44px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                 />
-                <span className="text-slate-400">–</span>
+                <span aria-hidden="true" className="text-slate-600">–</span>
+                <label htmlFor="max-price-input" className="sr-only">
+                  Maximum price in rupees
+                </label>
                 <input
+                  id="max-price-input"
                   type="number"
                   min={0}
                   max={1000}
                   inputMode="numeric"
-                  aria-label="Maximum price in rupees"
+                  aria-invalid={isInvalidPriceRange}
                   value={maxPriceInput}
                   onChange={(e) => setMaxPriceInput(e.target.value)}
                   placeholder="Max ₹"
-                  className="min-h-[36px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 outline-none focus:border-tiu-navy"
+                  className="min-h-[44px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                 />
               </div>
             </div>
 
             {isInvalidPriceRange && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
+              >
                 Minimum price (₹{parsedMinPrice}) is higher than maximum price
                 (₹{parsedMaxPrice}). Adjust one bound or{" "}
                 <button

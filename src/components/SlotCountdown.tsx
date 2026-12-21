@@ -48,7 +48,7 @@ export function SlotCountdown({
     <span
       aria-live="off"
       className={`inline-flex items-center gap-1 rounded-full border font-bold tabular-nums ${tone} ${
-        compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"
+        compact ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs"
       }`}
     >
       <Timer

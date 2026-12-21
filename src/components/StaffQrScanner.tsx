@@ -184,6 +184,20 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!staffPin.trim()) {
+      setResult({
+        ok: false,
+        message: "Enter your Authorized Staff PIN before verifying pickup.",
+      });
+      return;
+    }
+    if (!qrInput.trim()) {
+      setResult({
+        ok: false,
+        message: "Scan or paste the student's QR code to verify pickup.",
+      });
+      return;
+    }
     void verifyPickup(qrInput);
   }
 
@@ -211,7 +225,7 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
         <button
           type="button"
           onClick={() => (cameraActive ? stopCamera() : void startCamera())}
-          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition ${
             cameraActive
               ? "bg-rose-100 text-rose-900 hover:bg-rose-200"
               : "bg-tiu-navy text-white hover:bg-tiu-blue"
@@ -219,12 +233,12 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
         >
           {cameraActive ? (
             <>
-              <CameraOff className="h-4 w-4" />
+              <CameraOff className="h-4 w-4" aria-hidden="true" />
               Stop Camera
             </>
           ) : (
             <>
-              <Camera className="h-4 w-4" />
+              <Camera className="h-4 w-4" aria-hidden="true" />
               Scan with Camera
             </>
           )}
@@ -249,15 +263,16 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
       )}
 
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12"
       >
         <div className="sm:col-span-4">
           <label
             htmlFor="staff-pin-input"
-            className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700"
+            className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700"
           >
-            <KeyRound className="h-3.5 w-3.5 text-tiu-blue" />
+            <KeyRound className="h-3.5 w-3.5 text-tiu-blue" aria-hidden="true" />
             Authorized Staff PIN
           </label>
           <input
@@ -275,14 +290,14 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
               }
             }}
             placeholder="Enter Staff PIN"
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm font-bold outline-none focus:border-tiu-navy"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
           />
         </div>
 
         <div className="sm:col-span-5">
           <label
             htmlFor="qr-token-input"
-            className="mb-1 block text-[11px] font-bold text-slate-700"
+            className="mb-1 block text-xs font-bold text-slate-700"
           >
             Scanned / Pasted Student QR Code
           </label>
@@ -293,15 +308,15 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
             value={qrInput}
             onChange={(e) => setQrInput(e.target.value)}
             placeholder="TIUQR1.ord-... (or scan with barcode reader)"
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 font-mono text-xs outline-none focus:border-tiu-navy"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 font-mono text-xs text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
           />
         </div>
 
         <div className="flex items-end sm:col-span-3">
           <button
             type="submit"
-            disabled={submitting || !qrInput.trim()}
-            className="min-h-[44px] w-full rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+            disabled={submitting}
+            className="min-h-[44px] w-full rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-600 disabled:opacity-50"
           >
             {submitting ? "Verifying..." : "Verify & Complete"}
           </button>

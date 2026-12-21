@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
+  CheckCircle2,
   Clock,
+  Flame,
   RotateCcw,
   Search,
+  Sparkles,
   Ticket,
   XCircle,
 } from "lucide-react";
@@ -16,13 +19,40 @@ import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { Order } from "@/types/canteen";
 
-const STATUS_BADGES: Record<Order["status"], string> = {
-  pending: "bg-sky-100 text-sky-900",
-  preparing: "bg-amber-100 text-amber-900",
-  ready: "bg-emerald-600 text-white",
-  picked_up: "bg-slate-200 text-slate-700",
-  completed: "bg-emerald-100 text-emerald-900",
-  cancelled: "bg-rose-100 text-rose-800",
+const STATUS_META: Record<
+  Order["status"],
+  { classes: string; label: string; icon: typeof Clock }
+> = {
+  pending: {
+    classes: "bg-sky-100 text-sky-900",
+    label: "Slot Reserved",
+    icon: Clock,
+  },
+  preparing: {
+    classes: "bg-amber-100 text-amber-900",
+    label: "Preparing",
+    icon: Flame,
+  },
+  ready: {
+    classes: "bg-emerald-700 text-white",
+    label: "Ready for Pickup",
+    icon: Sparkles,
+  },
+  picked_up: {
+    classes: "bg-slate-200 text-slate-800",
+    label: "Completed",
+    icon: CheckCircle2,
+  },
+  completed: {
+    classes: "bg-emerald-100 text-emerald-900",
+    label: "Completed",
+    icon: CheckCircle2,
+  },
+  cancelled: {
+    classes: "bg-rose-100 text-rose-900",
+    label: "Cancelled",
+    icon: XCircle,
+  },
 };
 
 export default function OrdersWalletPage() {
@@ -63,7 +93,12 @@ export default function OrdersWalletPage() {
   async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = lookupId.trim().toUpperCase();
-    if (!cleaned) return;
+    if (!cleaned) {
+      setErrorMsg(
+        "Enter your TIU Roll ID (e.g. TIU24CSE042) to search your orders."
+      );
+      return;
+    }
 
     setSearching(true);
     setErrorMsg(null);
@@ -124,7 +159,7 @@ export default function OrdersWalletPage() {
 
         <Link
           href="/"
-          className="inline-flex min-h-[40px] items-center rounded-xl bg-tiu-navy px-4 text-xs font-bold text-white hover:bg-tiu-blue"
+          className="inline-flex min-h-[44px] items-center rounded-xl bg-tiu-navy px-4 text-xs font-bold text-white hover:bg-tiu-blue"
         >
           + New Order
         </Link>
@@ -132,23 +167,35 @@ export default function OrdersWalletPage() {
 
       {/* Find by Roll ID */}
       <form
+        noValidate
         onSubmit={handleLookup}
         className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row"
       >
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <label htmlFor="lookup-roll-id" className="sr-only">
+            Find orders by TIU Roll ID
+          </label>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+          />
           <input
+            id="lookup-roll-id"
             type="text"
             value={lookupId}
-            onChange={(e) => setLookupId(e.target.value)}
+            aria-invalid={Boolean(errorMsg && !lookupId.trim())}
+            onChange={(e) => {
+              setLookupId(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
             placeholder="Find orders by TIU Roll ID (e.g. TIU24CSE042)"
-            className="min-h-[42px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm uppercase outline-none focus:border-tiu-navy"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm uppercase text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
           />
         </div>
         <button
           type="submit"
           disabled={searching}
-          className="min-h-[42px] rounded-xl bg-tiu-saffron px-5 text-xs font-extrabold text-tiu-navy hover:bg-amber-400 disabled:opacity-60"
+          className="min-h-[44px] rounded-xl bg-tiu-saffron px-5 text-xs font-extrabold text-tiu-navy hover:bg-amber-400 disabled:opacity-60"
         >
           {searching ? "Searching..." : "Find My Tokens"}
         </button>
@@ -179,6 +226,8 @@ export default function OrdersWalletPage() {
           {combinedOrders.map((order) => {
             const canCancel =
               order.status === "pending" || order.status === "preparing";
+            const statusMeta = STATUS_META[order.status];
+            const StatusIcon = statusMeta.icon;
 
             return (
               <div
@@ -194,8 +243,8 @@ export default function OrdersWalletPage() {
                       <div className="text-sm font-extrabold text-slate-900">
                         {order.studentName} ({order.studentId})
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                        <Clock className="h-3.5 w-3.5" />
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{order.slotLabel}</span>
                         {order.status !== "picked_up" &&
                           order.status !== "completed" &&
@@ -207,13 +256,10 @@ export default function OrdersWalletPage() {
                   </div>
 
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-extrabold uppercase ${
-                      STATUS_BADGES[order.status]
-                    }`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${statusMeta.classes}`}
                   >
-                    {order.status === "picked_up"
-                      ? "Completed"
-                      : order.status.replace("_", " ")}
+                    <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{statusMeta.label}</span>
                   </span>
                 </div>
 
@@ -234,9 +280,9 @@ export default function OrdersWalletPage() {
                         type="button"
                         disabled={cancellingId === order.id}
                         onClick={() => handleCancel(order.id)}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-900 hover:bg-rose-100 disabled:opacity-50"
                       >
-                        <XCircle className="h-3.5 w-3.5" />
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         {cancellingId === order.id ? "Cancelling..." : "Cancel"}
                       </button>
                     )}
@@ -254,18 +300,18 @@ export default function OrdersWalletPage() {
                         }
                         openDrawer();
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Reorder
                     </button>
 
                     <Link
                       href={`/orders/${order.id}`}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-tiu-navy px-3.5 text-xs font-bold text-white hover:bg-tiu-blue"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-tiu-navy px-4 text-xs font-bold text-white hover:bg-tiu-blue"
                     >
                       Open Pass
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>

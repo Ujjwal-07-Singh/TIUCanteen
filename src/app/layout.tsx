@@ -18,10 +18,20 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-tiu-saffron focus:px-4 focus:py-2.5 focus:text-sm focus:font-extrabold focus:text-tiu-navy focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <CartProvider>
           <Navbar />
           <CartDrawer />
-          <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:pb-14">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto max-w-6xl px-4 pb-28 pt-5 outline-none sm:pb-14"
+          >
             {children}
           </main>
         </CartProvider>

@@ -7,9 +7,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Flame,
   Monitor,
   Sparkles,
-  Utensils,
+  XCircle,
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
 import { SlotCountdown } from "@/components/SlotCountdown";
@@ -126,22 +127,23 @@ export default function OrderTrackerPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/orders"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           All My Orders
         </Link>
         <Link
           href="/display"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
         >
-          <Monitor className="h-3.5 w-3.5" />
+          <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
           Open Kiosk Display
         </Link>
       </div>
 
       {/* Live Status Banner */}
       <div
+        role="status"
         aria-live="polite"
         className={`rounded-2xl border p-4 ${
           isCancelled
@@ -154,10 +156,16 @@ export default function OrderTrackerPage() {
         }`}
       >
         <div className="flex items-center gap-2.5 text-sm font-extrabold sm:text-base">
-          {isReady ? (
-            <Sparkles className="h-5 w-5 text-emerald-600" />
+          {isCancelled ? (
+            <XCircle className="h-5 w-5 shrink-0 text-rose-700" aria-hidden="true" />
+          ) : isReady ? (
+            <Sparkles className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+          ) : isCompleted ? (
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+          ) : order.status === "preparing" ? (
+            <Flame className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
           ) : (
-            <Utensils className="h-5 w-5 text-amber-600" />
+            <Clock className="h-5 w-5 shrink-0 text-sky-700" aria-hidden="true" />
           )}
           <span>
             {isCancelled
@@ -186,7 +194,7 @@ export default function OrderTrackerPage() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-tiu-blue" />
+                  <Clock className="h-4 w-4 text-tiu-blue" aria-hidden="true" />
                   Pickup Window: {order.slotLabel}
                 </span>
                 {!isCompleted && (
@@ -196,33 +204,52 @@ export default function OrderTrackerPage() {
               <span>Est. Prep: ~{order.estimatedWaitMins} min</span>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <ol
+              aria-label="Order preparation progress"
+              className="grid grid-cols-4 gap-2"
+            >
               {STEPS.map((step, idx) => {
                 const reached = currentStepIdx >= idx;
+                const isCurrent = currentStepIdx === idx;
                 return (
-                  <div key={step.status} className="flex flex-col items-center">
+                  <li
+                    key={step.status}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className="flex flex-col items-center"
+                  >
                     <div
                       className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
                         reached
                           ? step.status === "ready"
-                            ? "bg-emerald-600 text-white"
+                            ? "bg-emerald-700 text-white"
                             : "bg-tiu-navy text-white"
-                          : "bg-slate-200 text-slate-500"
+                          : "bg-slate-200 text-slate-700"
                       }`}
                     >
-                      {reached ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
+                      {reached ? (
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        idx + 1
+                      )}
                     </div>
                     <span
-                      className={`mt-1.5 text-center text-[11px] font-bold ${
-                        reached ? "text-slate-900" : "text-slate-400"
+                      className={`mt-1.5 text-center text-xs font-bold ${
+                        reached ? "text-slate-900" : "text-slate-600"
                       }`}
                     >
                       {step.label}
+                      <span className="sr-only">
+                        {isCurrent
+                          ? " (Current status)"
+                          : reached
+                            ? " (Completed)"
+                            : " (Upcoming)"}
+                      </span>
                     </span>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           </section>
         </>
       )}
@@ -234,7 +261,7 @@ export default function OrderTrackerPage() {
             <div className="text-sm font-extrabold text-slate-900">
               {order.studentName}
             </div>
-            <div className="text-xs font-semibold text-slate-500">
+            <div className="text-xs font-semibold text-slate-600">
               ID: {order.studentId}
             </div>
           </div>
@@ -299,7 +326,7 @@ export default function OrderTrackerPage() {
                       {formatPricePaise(share.amountPaise)}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                         share.paid
                           ? "bg-emerald-100 text-emerald-900"
                           : "bg-amber-100 text-amber-900"

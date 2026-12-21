@@ -271,14 +271,25 @@ export default function KitchenDashboardPage() {
                                   {order.tokenCode}
                                 </span>
                                 {order.isExpress && (
-                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                                    <Zap className="h-3 w-3" />
+                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                                    <Zap className="h-3 w-3" aria-hidden="true" />
                                     Express
                                   </span>
                                 )}
                               </div>
-                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase text-slate-700 ring-1 ring-slate-200">
-                                {order.status}
+                              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold uppercase text-slate-800 ring-1 ring-slate-300">
+                                {order.status === "ready" ? (
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                                ) : order.status === "preparing" ? (
+                                  <Flame className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                                ) : (
+                                  <Clock className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                                )}
+                                <span>
+                                  {order.status === "pending"
+                                    ? "Queued"
+                                    : order.status}
+                                </span>
                               </span>
                             </div>
 
@@ -359,10 +370,11 @@ export default function KitchenDashboardPage() {
                     <button
                       type="button"
                       disabled={busyId === item.id}
+                      aria-label={`${available ? "Mark Sold Out" : "Restock +20"} for ${item.name}`}
                       onClick={() =>
                         toggleStock(item.id, available, item.dailyStock)
                       }
-                      className={`min-h-[40px] shrink-0 rounded-xl px-3 text-xs font-extrabold transition ${
+                      className={`min-h-[44px] shrink-0 rounded-xl px-3.5 text-xs font-extrabold transition ${
                         available
                           ? "bg-emerald-100 text-emerald-900 hover:bg-rose-100 hover:text-rose-900"
                           : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"

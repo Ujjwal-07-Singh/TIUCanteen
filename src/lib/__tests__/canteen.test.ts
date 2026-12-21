@@ -1029,6 +1029,17 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       validateCheckoutSubmission({
         studentName: "Ankit Sen",
         studentId: "TIU-24-001",
+        paymentMethod: "card",
+        cardLast4: "12",
+        splitEnabled: false,
+        splitMembers: [],
+      })
+    ).toContain("4 digits");
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "Ankit Sen",
+        studentId: "TIU-24-001",
         splitEnabled: true,
         splitMembers: [
           { name: "Friend", paymentMethod: "card", cardLast4: "4" },

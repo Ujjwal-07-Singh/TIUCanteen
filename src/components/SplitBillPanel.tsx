@@ -123,12 +123,12 @@ export function SplitBillPanel({
     <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-tiu-blue" />
+          <Users className="h-4 w-4 text-tiu-blue" aria-hidden="true" />
           <div>
             <div className="text-xs font-extrabold text-slate-900 sm:text-sm">
               Group Order &amp; Split Bill
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-600">
               Each student can pay their own share by Card / UPI before ordering
             </div>
           </div>
@@ -136,11 +136,12 @@ export function SplitBillPanel({
 
         <button
           type="button"
+          aria-pressed={splitEnabled}
           onClick={() => setSplitEnabled(!splitEnabled)}
-          className={`min-h-[34px] rounded-full px-3 text-xs font-extrabold transition ${
+          className={`min-h-[44px] rounded-full px-3.5 text-xs font-extrabold transition ${
             splitEnabled
               ? "bg-tiu-navy text-white"
-              : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
           }`}
         >
           {splitEnabled ? "Split ON ✓" : "Split Bill"}
@@ -150,25 +151,27 @@ export function SplitBillPanel({
       {splitEnabled && (
         <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">
           {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1.5">
+          <div role="group" aria-label="Split bill mode" className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
+              aria-pressed={splitMode === "equal"}
               onClick={() => setSplitMode("equal")}
-              className={`min-h-[36px] rounded-xl text-xs font-bold transition ${
+              className={`min-h-[44px] rounded-xl text-xs font-bold transition ${
                 splitMode === "equal"
                   ? "bg-tiu-navy text-white"
-                  : "border border-slate-200 bg-white text-slate-700"
+                  : "border border-slate-300 bg-white text-slate-800"
               }`}
             >
               Split Equally
             </button>
             <button
               type="button"
+              aria-pressed={splitMode === "by_item"}
               onClick={() => setSplitMode("by_item")}
-              className={`min-h-[36px] rounded-xl text-xs font-bold transition ${
+              className={`min-h-[44px] rounded-xl text-xs font-bold transition ${
                 splitMode === "by_item"
                   ? "bg-tiu-navy text-white"
-                  : "border border-slate-200 bg-white text-slate-700"
+                  : "border border-slate-300 bg-white text-slate-800"
               }`}
             >
               Pay My Own Items
@@ -178,7 +181,7 @@ export function SplitBillPanel({
           {/* Item assignment when "Pay My Own Items" is active */}
           {splitMode === "by_item" && (
             <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5">
-              <div className="text-[11px] font-bold text-slate-500">
+              <div className="text-xs font-bold text-slate-600">
                 Assign items to a friend (unassigned items split equally):
               </div>
               {cart.map((entry) => (
@@ -195,7 +198,7 @@ export function SplitBillPanel({
                     onChange={(e) =>
                       setSplitAssignment(entry.menuItemId, e.target.value)
                     }
-                    className="min-h-[32px] rounded-lg border border-slate-300 bg-slate-50 px-2 text-xs font-bold text-slate-800"
+                    className="min-h-[40px] rounded-lg border border-slate-300 bg-slate-50 px-2 text-xs font-bold text-slate-800"
                   >
                     <option value="">Shared equally</option>
                     {splitMembers.map((m) => (
@@ -211,7 +214,7 @@ export function SplitBillPanel({
 
           {/* Member Cards */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
               <span>
                 Group Members ({splitMembers.length}) • {paidCount}/
                 {splitMembers.length} paid
@@ -220,9 +223,9 @@ export function SplitBillPanel({
                 <button
                   type="button"
                   onClick={addFriend}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 hover:bg-emerald-200"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-emerald-100 px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-200"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add Friend
                 </button>
               )}
@@ -240,12 +243,13 @@ export function SplitBillPanel({
                   <div className="flex items-center justify-between gap-2">
                     <input
                       type="text"
+                      aria-label={`Name for group member ${member.name || "Student"}`}
                       value={member.name}
                       onChange={(e) =>
                         updateMember(member.id, { name: e.target.value })
                       }
                       placeholder="Student Name"
-                      className="min-h-[34px] flex-1 rounded-lg border border-slate-200 px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-tiu-navy"
+                      className="min-h-[40px] flex-1 rounded-lg border border-slate-300 px-2.5 text-xs font-bold text-slate-900 focus:border-tiu-navy"
                     />
                     <span className="rounded-lg bg-tiu-navy px-2.5 py-1 text-xs font-extrabold text-white">
                       {formatPricePaise(sharePaise)}
@@ -255,23 +259,28 @@ export function SplitBillPanel({
                         type="button"
                         aria-label={`Remove ${member.name}`}
                         onClick={() => removeFriend(member.id)}
-                        className="p-1 text-rose-600 hover:text-rose-800"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-50 hover:text-rose-900"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>
 
                   <div
                     className={`mt-2 flex flex-wrap items-center justify-between gap-1.5 ${
-                      compact ? "text-[11px]" : "text-xs"
+                      compact ? "text-xs" : "text-xs"
                     }`}
                   >
-                    <div className="flex flex-wrap gap-1">
+                    <div
+                      role="group"
+                      aria-label={`Payment method for ${member.name || "student"}`}
+                      className="flex flex-wrap gap-1"
+                    >
                       {METHOD_LABELS.map((pm) => (
                         <button
                           key={pm.id}
                           type="button"
+                          aria-pressed={member.paymentMethod === pm.id}
                           onClick={() =>
                             updateMember(member.id, {
                               paymentMethod: pm.id,
@@ -281,10 +290,10 @@ export function SplitBillPanel({
                                   : undefined,
                             })
                           }
-                          className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${
+                          className={`min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-bold ${
                             member.paymentMethod === pm.id
                               ? "border-tiu-navy bg-tiu-navy/10 text-tiu-navy"
-                              : "border-slate-200 text-slate-600"
+                              : "border-slate-300 text-slate-700"
                           }`}
                         >
                           {pm.id === "card" ? "💳 " : ""}
@@ -299,7 +308,7 @@ export function SplitBillPanel({
                           type="text"
                           inputMode="numeric"
                           maxLength={4}
-                          aria-label={`Card last 4 digits for ${member.name}`}
+                          aria-label={`Card last 4 digits for ${member.name || "student"}`}
                           value={member.cardLast4 ?? ""}
                           onChange={(e) =>
                             updateMember(member.id, {
@@ -309,29 +318,30 @@ export function SplitBillPanel({
                             })
                           }
                           placeholder="Last 4"
-                          className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-800"
+                          className="min-h-[36px] w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-slate-900 placeholder:text-slate-500"
                         />
                       )}
 
                       <button
                         type="button"
+                        aria-pressed={member.paid}
                         onClick={() =>
                           updateMember(member.id, { paid: !member.paid })
                         }
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-extrabold transition ${
                           member.paid
-                            ? "bg-emerald-600 text-white"
+                            ? "bg-emerald-700 text-white"
                             : "bg-tiu-saffron text-tiu-navy hover:bg-amber-400"
                         }`}
                       >
                         {member.paid ? (
                           <>
-                            <CheckCircle2 className="h-3 w-3" />
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Paid
                           </>
                         ) : (
                           <>
-                            <CreditCard className="h-3 w-3" />
+                            <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
                             Pay Share
                           </>
                         )}

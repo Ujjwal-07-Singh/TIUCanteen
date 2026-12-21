@@ -142,6 +142,8 @@ export default function CartPage() {
     const validationError = validateCheckoutSubmission({
       studentName: nameInput,
       studentId: rollInput,
+      paymentMethod,
+      cardLast4,
       splitEnabled,
       splitMembers,
     });
@@ -256,6 +258,7 @@ export default function CartPage() {
         </div>
       ) : (
         <form
+          noValidate
           onSubmit={handleCheckout}
           className="grid grid-cols-1 gap-6 lg:grid-cols-12"
         >
@@ -320,7 +323,7 @@ export default function CartPage() {
                                 onClick={() =>
                                   setQuantity(entry.menuItemId, availableStock)
                                 }
-                                className="min-h-[34px] rounded-lg bg-amber-100 px-3 text-xs font-bold text-amber-950 hover:bg-amber-200"
+                                className="min-h-[44px] rounded-lg bg-amber-100 px-3 text-xs font-bold text-amber-950 hover:bg-amber-200"
                               >
                                 Set to {availableStock}
                               </button>
@@ -328,7 +331,7 @@ export default function CartPage() {
                             <button
                               type="button"
                               onClick={() => setQuantity(entry.menuItemId, 0)}
-                              className="min-h-[34px] rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700"
+                              className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-xs font-bold text-white hover:bg-rose-800"
                             >
                               Remove
                             </button>
@@ -392,16 +395,19 @@ export default function CartPage() {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <div className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-300 bg-slate-50">
+                        <div className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-slate-50">
                           <button
                             type="button"
                             aria-label={`Decrease ${entry.name}`}
                             onClick={() => decrementItem(entry.menuItemId)}
-                            className="flex h-[40px] w-[36px] items-center justify-center text-slate-700 hover:bg-slate-200/70"
+                            className="flex h-[44px] w-[44px] items-center justify-center text-slate-800 hover:bg-slate-200/70"
                           >
-                            <Minus className="h-3.5 w-3.5" />
+                            <Minus className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          <span className="min-w-[26px] text-center text-sm font-bold">
+                          <span
+                            aria-label={`${entry.quantity} ${entry.name} in tray`}
+                            className="min-w-[28px] text-center text-sm font-bold text-slate-900"
+                          >
                             {entry.quantity}
                           </span>
                           <button
@@ -411,9 +417,9 @@ export default function CartPage() {
                             onClick={() => {
                               if (liveItem) addItem(liveItem);
                             }}
-                            className="flex h-[40px] w-[36px] items-center justify-center text-slate-700 hover:bg-slate-200/70 disabled:opacity-40"
+                            className="flex h-[44px] w-[44px] items-center justify-center text-slate-800 hover:bg-slate-200/70 disabled:opacity-40"
                           >
-                            <Plus className="h-3.5 w-3.5" />
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
 
@@ -470,10 +476,16 @@ export default function CartPage() {
                     type="text"
                     required
                     minLength={2}
+                    aria-invalid={
+                      Boolean(errorMessage?.toLowerCase().includes("name"))
+                    }
+                    aria-describedby={
+                      errorMessage ? "cart-checkout-error" : undefined
+                    }
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
                     placeholder="e.g. Ananya Mukherjee"
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-tiu-navy focus:ring-2 focus:ring-tiu-navy/15"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                   />
                 </div>
 
@@ -489,18 +501,31 @@ export default function CartPage() {
                     type="text"
                     required
                     minLength={3}
+                    aria-invalid={
+                      Boolean(errorMessage?.toLowerCase().includes("student id"))
+                    }
+                    aria-describedby={
+                      errorMessage ? "cart-checkout-error" : undefined
+                    }
                     value={rollInput}
                     onChange={(e) => setRollInput(e.target.value)}
                     placeholder="e.g. TIU24CSE108"
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm uppercase outline-none focus:border-tiu-navy focus:ring-2 focus:ring-tiu-navy/15"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm uppercase text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                   />
                 </div>
 
                 <div>
-                  <span className="mb-1.5 block text-xs font-bold text-slate-700">
+                  <span
+                    id="cart-payment-mode-label"
+                    className="mb-1.5 block text-xs font-bold text-slate-700"
+                  >
                     Payment Mode
                   </span>
-                  <div className="grid grid-cols-1 gap-2">
+                  <div
+                    role="group"
+                    aria-labelledby="cart-payment-mode-label"
+                    className="grid grid-cols-1 gap-2"
+                  >
                     {(
                       [
                         {
@@ -521,19 +546,20 @@ export default function CartPage() {
                       <button
                         key={pm.id}
                         type="button"
+                        aria-pressed={paymentMethod === pm.id}
                         onClick={() => setPaymentMethod(pm.id)}
                         className={`flex min-h-[44px] items-center justify-between rounded-xl border px-3 text-xs font-bold transition ${
                           paymentMethod === pm.id
                             ? "border-tiu-navy bg-tiu-navy/5 text-tiu-navy"
-                            : "border-slate-200 text-slate-700 hover:border-slate-300"
+                            : "border-slate-300 text-slate-800 hover:border-slate-400"
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4" />
+                          <CreditCard className="h-4 w-4" aria-hidden="true" />
                           {pm.label}
                         </span>
                         {paymentMethod === pm.id && (
-                          <CheckCircle2 className="h-4 w-4 text-tiu-navy" />
+                          <CheckCircle2 className="h-4 w-4 text-tiu-navy" aria-hidden="true" />
                         )}
                       </button>
                     ))}
@@ -541,20 +567,27 @@ export default function CartPage() {
 
                   {paymentMethod === "card" && (
                     <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                      <span className="font-bold text-slate-700">
+                      <label
+                        htmlFor="cart-card-last4"
+                        className="font-bold text-slate-700"
+                      >
                         Card Ending In
-                      </span>
+                      </label>
                       <input
+                        id="cart-card-last4"
                         type="text"
                         inputMode="numeric"
                         maxLength={4}
+                        aria-invalid={
+                          Boolean(errorMessage?.toLowerCase().includes("digits"))
+                        }
                         value={cardLast4}
                         onChange={(e) =>
                           setCardLast4(
                             e.target.value.replace(/\D/g, "").slice(0, 4)
                           )
                         }
-                        className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-bold text-slate-900"
+                        className="min-h-[40px] w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-bold text-slate-900"
                       />
                     </div>
                   )}
@@ -568,7 +601,7 @@ export default function CartPage() {
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Queue Handling Fee</span>
-                  <span className="font-semibold text-emerald-700">FREE</span>
+                  <span className="font-semibold text-emerald-800">FREE</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold text-slate-900">
                   <span>Total Payable</span>
@@ -577,7 +610,10 @@ export default function CartPage() {
               </div>
 
               {(!liveDataLoaded || !hasValidSlot || hasUnavailableItem) && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                <div
+                  role="status"
+                  className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950"
+                >
                   {!liveDataLoaded
                     ? "Syncing live break slots and item stock..."
                     : !hasValidSlot
@@ -587,9 +623,13 @@ export default function CartPage() {
               )}
 
               {errorMessage && (
-                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                <div
+                  id="cart-checkout-error"
+                  role="alert"
+                  className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900"
+                >
                   <div className="flex items-start gap-2 font-bold">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errorMessage}</span>
                   </div>
                   {suggestedSlot && (
@@ -600,7 +640,7 @@ export default function CartPage() {
                         setErrorMessage(null);
                         setSuggestedSlot(null);
                       }}
-                      className="mt-2 rounded-lg bg-rose-900 px-3 py-1.5 font-bold text-white"
+                      className="mt-2 min-h-[40px] rounded-lg bg-rose-900 px-3 py-1.5 font-bold text-white"
                     >
                       Switch to {suggestedSlot.label}
                     </button>

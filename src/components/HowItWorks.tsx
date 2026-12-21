@@ -60,17 +60,26 @@ export function HowItWorks() {
             return (
               <div
                 key={step.number}
-                className="flex flex-col items-center gap-4 text-center group"
+                className="relative pt-3 flex flex-col items-center gap-3.5 text-center group"
               >
                 <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white border-2 border-tiu-navy shadow-sm z-10">
-                  <div className="absolute inset-0 bg-gradient-to-br from-tiu-navy to-tiu-blue rounded-full opacity-90 blur opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <Icon className="h-6 w-6 text-tiu-navy group-hover:text-white relative z-10" />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-br from-tiu-navy to-tiu-blue rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                  ></div>
+                  <Icon
+                    aria-hidden="true"
+                    className="h-6 w-6 text-tiu-navy group-hover:text-white relative z-10"
+                  />
                 </div>
-                <div className="absolute -top-3 flex h-6 w-6 items-center justify-center rounded-full bg-tiu-navy text-white text-xs font-black">
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 flex h-6 w-6 items-center justify-center rounded-full bg-tiu-navy text-white text-xs font-black z-20"
+                >
                   {step.number}
-                </div>
+                </span>
                 <h3 className="text-lg font-bold text-slate-900">
-                  {step.title}
+                  {step.number}. {step.title}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   {step.description}
@@ -81,7 +90,10 @@ export function HowItWorks() {
         </div>
 
         <div className="mt-16 relative">
-          <div className="absolute -inset-px bg-gradient-to-r from-tiu-navy via-tiu-blue to-slate-900 rounded-2xl blur opacity-20"></div>
+          <div
+            aria-hidden="true"
+            className="absolute -inset-px bg-gradient-to-r from-tiu-navy via-tiu-blue to-slate-900 rounded-2xl blur opacity-20"
+          ></div>
           <div className="relative rounded-2xl border border-slate-200 bg-white p-8 sm:p-12 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -93,11 +105,11 @@ export function HowItWorks() {
                 </p>
               </div>
               <Link
-                href="/cart"
+                href="/#menu"
                 className="flex items-center justify-center gap-2 min-h-[48px] px-7 py-2 rounded-xl bg-tiu-navy text-white font-bold transition-all hover:bg-tiu-blue hover:-translate-y-1"
               >
                 Order Now
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
