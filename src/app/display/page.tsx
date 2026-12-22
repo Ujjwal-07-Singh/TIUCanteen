@@ -2,9 +2,11 @@
 
 import { CheckCircle2, Clock, Flame, Monitor, Zap } from "lucide-react";
 import { CrowdMeter } from "@/components/CrowdMeter";
+import { useLanguage } from "@/components/LanguageContext";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 
 export default function DisplayBoardPage() {
+  const { t } = useLanguage();
   const { data, loading, connected } = useCanteenStream();
 
   const orders = data?.orders ?? [];
@@ -17,14 +19,13 @@ export default function DisplayBoardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tiu-navy p-5 text-white shadow-sm">
         <div className="flex items-center gap-3">
-          <Monitor className="h-7 w-7 text-tiu-saffron" aria-hidden="true" />
+          <Monitor className="h-7 w-7 text-tiu-saffron shrink-0" aria-hidden="true" />
           <div>
             <h1 className="text-xl font-extrabold sm:text-2xl">
-              TIUCanteen Live Token Board
+              {t.display.title}
             </h1>
             <p className="text-xs text-slate-200 sm:text-sm">
-              Wait comfortably away from the counter until your token moves to
-              Ready for Pickup.
+              {t.display.subtitle}
             </p>
           </div>
         </div>
@@ -43,15 +44,15 @@ export default function DisplayBoardPage() {
               connected ? "bg-emerald-400" : "bg-amber-400"
             }`}
           />
-          {connected ? "Live Stream" : "Auto-Sync"}
+          {connected ? t.display.liveStream : t.display.autoSync}
         </span>
       </div>
 
       {data?.crowd && <CrowdMeter crowd={data.crowd} />}
 
       {loading && !data ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Connecting to live token board...
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+          {t.display.connecting}
         </div>
       ) : (
         <div
@@ -62,19 +63,19 @@ export default function DisplayBoardPage() {
           <section className="rounded-3xl border-2 border-amber-300 bg-amber-50/60 p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Flame className="h-6 w-6 text-amber-700" aria-hidden="true" />
+                <Flame className="h-6 w-6 text-amber-700 shrink-0" aria-hidden="true" />
                 <h2 className="text-xl font-extrabold text-amber-950">
-                  Preparing ({preparingTokens.length})
+                  {t.display.preparingTitle} ({preparingTokens.length})
                 </h2>
               </div>
               <span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-950">
-                In Kitchen
+                {t.display.inKitchen}
               </span>
             </div>
 
             {preparingTokens.length === 0 ? (
               <p className="rounded-2xl bg-white/80 p-6 text-center text-sm font-medium text-slate-600">
-                No orders currently waiting in the kitchen.
+                {t.display.noPreparing}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -91,12 +92,14 @@ export default function DisplayBoardPage() {
                     </div>
                     <div className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-semibold uppercase text-slate-600">
                       {order.status === "preparing" ? (
-                        <Flame className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                        <Flame className="h-3.5 w-3.5 text-amber-700 shrink-0" aria-hidden="true" />
                       ) : (
-                        <Clock className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <Clock className="h-3.5 w-3.5 text-sky-700 shrink-0" aria-hidden="true" />
                       )}
                       <span>
-                        {order.status === "preparing" ? "Cooking" : "Queued"}
+                        {order.status === "preparing"
+                          ? t.display.cooking
+                          : t.display.queued}
                       </span>
                     </div>
                   </div>
@@ -109,19 +112,19 @@ export default function DisplayBoardPage() {
           <section className="rounded-3xl border-2 border-emerald-400 bg-emerald-50/70 p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-6 w-6 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2 className="h-6 w-6 text-emerald-700 shrink-0" aria-hidden="true" />
                 <h2 className="text-xl font-extrabold text-emerald-950">
-                  Ready for Pickup ({readyTokens.length})
+                  {t.display.readyTitle} ({readyTokens.length})
                 </h2>
               </div>
               <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white">
-                Collect Now
+                {t.display.collectNow}
               </span>
             </div>
 
             {readyTokens.length === 0 ? (
               <p className="rounded-2xl bg-white/80 p-6 text-center text-sm font-medium text-slate-600">
-                Ready tokens will appear here under Collect Now.
+                {t.display.noReady}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -139,13 +142,13 @@ export default function DisplayBoardPage() {
                     <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold">
                       {order.isExpress ? (
                         <>
-                          <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                          Express Counter
+                          <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {t.display.expressCounter}
                         </>
                       ) : (
                         <>
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Ready • Main Counter
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {t.display.readyMainCounter}
                         </>
                       )}
                     </div>

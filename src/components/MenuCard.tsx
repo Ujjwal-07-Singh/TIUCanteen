@@ -4,6 +4,7 @@ import Image from "next/image";
 import { AlertTriangle, Timer, UtensilsCrossed, Zap } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { CardCartControl } from "@/components/CardCartControl";
+import { useLanguage } from "@/components/LanguageContext";
 import { getItemAvailability } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import type { DietaryTag, MenuItem } from "@/types/canteen";
@@ -40,9 +41,18 @@ export function MenuCard({
   onAdd: () => void;
   onDecrement: () => void;
 }) {
+  const { t } = useLanguage();
   const availability = getItemAvailability(item);
   const soldOut = !availability.canOrder;
   const dietary = DIETARY_META[item.dietaryTag];
+  const dietaryLabel =
+    item.dietaryTag === "veg"
+      ? t.home.dietVeg
+      : item.dietaryTag === "vegan"
+        ? t.home.dietVegan
+        : t.home.dietNonVeg;
+  const categoryLabel =
+    t.categories.menuCategories[item.category] ?? item.category;
   const priceText = formatPricePaise(item.pricePaise);
   const priceBadgeText = item.priceLabel ?? priceText;
 
@@ -80,7 +90,7 @@ export function MenuCard({
             {item.isQuickGrab && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-xs font-extrabold text-tiu-navy shadow-sm backdrop-blur-sm">
                 <Zap className="h-3 w-3 fill-tiu-navy text-tiu-navy" aria-hidden="true" />
-                Quick-Grab
+                {t.card.quickGrab}
               </span>
             )}
             <AvailabilityBadge item={item} compact />
@@ -96,7 +106,7 @@ export function MenuCard({
             </span>
             {quantity > 0 && (
               <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-extrabold text-white shadow">
-                {quantity} in cart
+                {t.card.inCart(quantity)}
               </span>
             )}
           </div>
@@ -106,14 +116,14 @@ export function MenuCard({
         <div className="p-4 pb-0">
           <div className="flex items-center gap-1.5">
             <span
-              title={dietary.label}
-              aria-label={`Dietary type: ${dietary.label}`}
+              title={dietaryLabel}
+              aria-label={`${t.home.dietLabel} ${dietaryLabel}`}
               className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border bg-white ${dietary.border}`}
             >
               <span className={`h-2 w-2 rounded-full ${dietary.dot}`} aria-hidden="true" />
             </span>
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-              {item.category}
+              {categoryLabel}
             </span>
           </div>
 
@@ -128,7 +138,7 @@ export function MenuCard({
             <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
               <span>
-                Hurry — only {availability.remainingStock} left for today
+                {t.card.hurryLeft(availability.remainingStock)}
               </span>
             </p>
           )}
@@ -155,7 +165,9 @@ export function MenuCard({
                     : "font-semibold text-emerald-800"
               }
             >
-              {soldOut ? "Sold Out" : `${availability.remainingStock} left`}
+              {soldOut
+                ? t.card.soldOut
+                : `${availability.remainingStock} ${t.card.leftSuffix}`}
             </span>
           </div>
         </div>

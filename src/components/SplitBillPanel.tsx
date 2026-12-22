@@ -9,15 +9,9 @@ import {
   Users,
 } from "lucide-react";
 import { useCart, type CartEntry } from "@/components/CartContext";
+import { useLanguage } from "@/components/LanguageContext";
 import { distributeEqualSplitPaise, formatPricePaise } from "@/lib/pricing";
 import type { MenuItem, PaymentMethod } from "@/types/canteen";
-
-const METHOD_LABELS: Array<{ id: PaymentMethod; label: string }> = [
-  { id: "card", label: "Card" },
-  { id: "upi", label: "UPI" },
-  { id: "campus_wallet", label: "Wallet" },
-  { id: "counter_pay", label: "Counter" },
-];
 
 export function SplitBillPanel({
   cart,
@@ -30,6 +24,13 @@ export function SplitBillPanel({
   liveTotalPaise: number;
   compact?: boolean;
 }) {
+  const { t } = useLanguage();
+  const methodLabels: Array<{ id: PaymentMethod; label: string }> = [
+    { id: "card", label: t.cart.cardShort },
+    { id: "upi", label: t.cart.upiShort },
+    { id: "campus_wallet", label: t.cart.walletShort },
+    { id: "counter_pay", label: t.cart.counterShort },
+  ];
   const {
     splitEnabled,
     splitMode,
@@ -123,13 +124,13 @@ export function SplitBillPanel({
     <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-tiu-blue" aria-hidden="true" />
+          <Users className="h-4 w-4 text-tiu-blue shrink-0" aria-hidden="true" />
           <div>
             <div className="text-xs font-extrabold text-slate-900 sm:text-sm">
-              Group Order &amp; Split Bill
+              {t.split.title}
             </div>
             <div className="text-xs text-slate-600">
-              Each student can pay their own share by Card / UPI before ordering
+              {t.split.subtitle}
             </div>
           </div>
         </div>
@@ -138,43 +139,43 @@ export function SplitBillPanel({
           type="button"
           aria-pressed={splitEnabled}
           onClick={() => setSplitEnabled(!splitEnabled)}
-          className={`min-h-[44px] rounded-full px-3.5 text-xs font-extrabold transition ${
+          className={`min-h-[44px] shrink-0 rounded-full px-3.5 text-xs font-extrabold transition ${
             splitEnabled
               ? "bg-tiu-navy text-white"
               : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
           }`}
         >
-          {splitEnabled ? "Split ON ✓" : "Split Bill"}
+          {splitEnabled ? t.split.splitOn : t.split.splitBill}
         </button>
       </div>
 
       {splitEnabled && (
         <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">
           {/* Mode Toggle */}
-          <div role="group" aria-label="Split bill mode" className="grid grid-cols-2 gap-1.5">
+          <div role="group" aria-label={t.split.title} className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               aria-pressed={splitMode === "equal"}
               onClick={() => setSplitMode("equal")}
-              className={`min-h-[44px] rounded-xl text-xs font-bold transition ${
+              className={`min-h-[44px] rounded-xl px-2 text-xs font-bold transition ${
                 splitMode === "equal"
                   ? "bg-tiu-navy text-white"
                   : "border border-slate-300 bg-white text-slate-800"
               }`}
             >
-              Split Equally
+              {t.split.splitEqually}
             </button>
             <button
               type="button"
               aria-pressed={splitMode === "by_item"}
               onClick={() => setSplitMode("by_item")}
-              className={`min-h-[44px] rounded-xl text-xs font-bold transition ${
+              className={`min-h-[44px] rounded-xl px-2 text-xs font-bold transition ${
                 splitMode === "by_item"
                   ? "bg-tiu-navy text-white"
                   : "border border-slate-300 bg-white text-slate-800"
               }`}
             >
-              Pay My Own Items
+              {t.split.payOwnItems}
             </button>
           </div>
 
@@ -182,7 +183,7 @@ export function SplitBillPanel({
           {splitMode === "by_item" && (
             <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5">
               <div className="text-xs font-bold text-slate-600">
-                Assign items to a friend (unassigned items split equally):
+                {t.split.assignHint}
               </div>
               {cart.map((entry) => (
                 <div
@@ -193,14 +194,14 @@ export function SplitBillPanel({
                     {entry.quantity}× {entry.name}
                   </span>
                   <select
-                    aria-label={`Assign ${entry.name} to member`}
+                    aria-label={entry.name}
                     value={splitAssignments[entry.menuItemId] ?? ""}
                     onChange={(e) =>
                       setSplitAssignment(entry.menuItemId, e.target.value)
                     }
                     className="min-h-[40px] rounded-lg border border-slate-300 bg-slate-50 px-2 text-xs font-bold text-slate-800"
                   >
-                    <option value="">Shared equally</option>
+                    <option value="">{t.split.sharedEqually}</option>
                     {splitMembers.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.name || "Student"}
@@ -216,8 +217,7 @@ export function SplitBillPanel({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700">
               <span>
-                Group Members ({splitMembers.length}) • {paidCount}/
-                {splitMembers.length} paid
+                {t.split.groupMembers(splitMembers.length, paidCount)}
               </span>
               {splitMembers.length < 8 && (
                 <button
@@ -226,7 +226,7 @@ export function SplitBillPanel({
                   className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-emerald-100 px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-200"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Add Friend
+                  {t.split.addFriend}
                 </button>
               )}
             </div>
@@ -276,7 +276,7 @@ export function SplitBillPanel({
                       aria-label={`Payment method for ${member.name || "student"}`}
                       className="flex flex-wrap gap-1"
                     >
-                      {METHOD_LABELS.map((pm) => (
+                      {methodLabels.map((pm) => (
                         <button
                           key={pm.id}
                           type="button"
@@ -296,7 +296,6 @@ export function SplitBillPanel({
                               : "border-slate-300 text-slate-700"
                           }`}
                         >
-                          {pm.id === "card" ? "💳 " : ""}
                           {pm.label}
                         </button>
                       ))}
@@ -317,7 +316,7 @@ export function SplitBillPanel({
                                 .slice(0, 4),
                             })
                           }
-                          placeholder="Last 4"
+                          placeholder={t.split.last4Placeholder}
                           className="min-h-[36px] w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-slate-900 placeholder:text-slate-500"
                         />
                       )}
@@ -337,12 +336,12 @@ export function SplitBillPanel({
                         {member.paid ? (
                           <>
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Paid
+                            {t.split.paid}
                           </>
                         ) : (
                           <>
                             <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                            Pay Share
+                            {t.split.payShare}
                           </>
                         )}
                       </button>

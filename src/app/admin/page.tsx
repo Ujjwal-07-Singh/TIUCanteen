@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Package, Pencil, PlusCircle, Search, Settings, ShieldCheck } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { useLanguage } from "@/components/LanguageContext";
 import {
   getItemAvailability,
   type AvailabilityStatus,
@@ -14,6 +15,7 @@ import type { DietaryTag, MenuCategory, PickupSlot } from "@/types/canteen";
 type StatusFilter = "all" | AvailabilityStatus;
 
 export default function AdminPage() {
+  const { t } = useLanguage();
   const { data, refresh } = useCanteenStream();
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
@@ -222,14 +224,13 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 rounded-2xl bg-tiu-navy p-5 text-white shadow-sm">
-        <Settings className="h-7 w-7 text-tiu-saffron" />
+        <Settings className="h-7 w-7 text-tiu-saffron shrink-0" aria-hidden="true" />
         <div>
           <h1 className="text-xl font-extrabold sm:text-2xl">
-            Canteen Admin &amp; Break-Time Capacity Control
+            {t.admin.title}
           </h1>
-          <p className="text-xs text-slate-300 sm:text-sm">
-            Tune slot order caps for class breaks and add menu items with
-            transparent ₹ prices.
+          <p className="text-xs text-slate-200 sm:text-sm">
+            {t.admin.subtitle}
           </p>
         </div>
       </div>
@@ -237,29 +238,37 @@ export default function AdminPage() {
       {/* Metrics Summary */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-500">Total Orders</div>
+          <div className="text-xs font-bold text-slate-600">
+            {t.admin.totalOrders}
+          </div>
           <div className="mt-1 text-2xl font-extrabold text-slate-900">
             {orders.length}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-500">
-            Pre-Order Revenue
+          <div className="text-xs font-bold text-slate-600">
+            {t.admin.revenue}
           </div>
           <div className="mt-1 text-2xl font-extrabold text-emerald-700">
             {formatPricePaise(totalRevenuePaise)}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-500">Menu Items</div>
+          <div className="text-xs font-bold text-slate-600">
+            {t.admin.menuItems}
+          </div>
           <div className="mt-1 text-2xl font-extrabold text-slate-900">
             {menu.length}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-500">Crowd Level</div>
+          <div className="text-xs font-bold text-slate-600">
+            {t.admin.crowdLevel}
+          </div>
           <div className="mt-1 text-2xl font-extrabold text-tiu-blue">
-            {data?.crowd.level ?? "—"}
+            {data?.crowd.level
+              ? t.crowd.levels[data.crowd.level] ?? data.crowd.level
+              : "—"}
           </div>
         </div>
       </div>
@@ -267,9 +276,9 @@ export default function AdminPage() {
       {/* Break Slot Capacity & Schedule Editor */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-tiu-blue" />
+          <ShieldCheck className="h-5 w-5 text-tiu-blue shrink-0" aria-hidden="true" />
           <h2 className="text-lg font-extrabold text-slate-900">
-            Break-Time Slot Schedule &amp; Capacity Controls
+            {t.admin.slotsHeading}
           </h2>
         </div>
 
@@ -284,7 +293,7 @@ export default function AdminPage() {
               htmlFor="new-slot-break-name"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Break Name
+              {t.admin.breakName}
             </label>
             <input
               id="new-slot-break-name"
@@ -302,7 +311,7 @@ export default function AdminPage() {
               htmlFor="new-slot-start"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Start
+              {t.admin.start}
             </label>
             <input
               id="new-slot-start"
@@ -318,7 +327,7 @@ export default function AdminPage() {
               htmlFor="new-slot-end"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              End
+              {t.admin.end}
             </label>
             <input
               id="new-slot-end"
@@ -334,7 +343,7 @@ export default function AdminPage() {
               htmlFor="new-slot-max-orders"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Max Orders
+              {t.admin.maxOrders}
             </label>
             <input
               id="new-slot-max-orders"
@@ -353,7 +362,7 @@ export default function AdminPage() {
               disabled={creatingSlot}
               className="min-h-[44px] w-full rounded-lg bg-tiu-navy px-3 text-xs font-extrabold text-white hover:bg-tiu-blue disabled:opacity-50"
             >
-              {creatingSlot ? "Adding..." : "+ Add Slot"}
+              {creatingSlot ? t.admin.addingSlot : t.admin.addSlot}
             </button>
           </div>
         </form>
@@ -402,7 +411,7 @@ export default function AdminPage() {
                       className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      {isEditing ? "Cancel" : "Edit"}
+                      {isEditing ? t.admin.cancel : t.admin.edit}
                     </button>
                     <button
                       type="button"
@@ -444,7 +453,7 @@ export default function AdminPage() {
                           : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
                       }`}
                     >
-                      {slot.isActive ? "Active" : "Paused"}
+                      {slot.isActive ? t.admin.active : t.admin.paused}
                     </button>
                   </div>
                 </div>
@@ -495,7 +504,7 @@ export default function AdminPage() {
                       }}
                       className="min-h-[38px] rounded-lg bg-emerald-600 px-3 text-xs font-extrabold text-white hover:bg-emerald-500 disabled:opacity-50 sm:col-span-2"
                     >
-                      Save
+                      {t.admin.save}
                     </button>
                   </div>
                 )}
@@ -508,9 +517,9 @@ export default function AdminPage() {
       {/* Add Menu Item with Price Tag */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <PlusCircle className="h-5 w-5 text-tiu-blue" />
+          <PlusCircle className="h-5 w-5 text-tiu-blue shrink-0" aria-hidden="true" />
           <h2 className="text-lg font-extrabold text-slate-900">
-            Add New Menu Item &amp; Price Tag
+            {t.admin.addItemHeading}
           </h2>
         </div>
 
@@ -523,7 +532,7 @@ export default function AdminPage() {
               htmlFor="admin-item-name"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Item Name
+              {t.admin.itemName}
             </label>
             <input
               id="admin-item-name"
@@ -542,7 +551,7 @@ export default function AdminPage() {
               htmlFor="admin-item-price"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Price (₹)
+              {t.admin.priceRupees}
             </label>
             <input
               id="admin-item-price"
@@ -562,7 +571,7 @@ export default function AdminPage() {
               htmlFor="admin-item-desc"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Short Description
+              {t.admin.shortDesc}
             </label>
             <input
               id="admin-item-desc"
@@ -581,7 +590,7 @@ export default function AdminPage() {
               htmlFor="admin-item-category"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Category
+              {t.admin.category}
             </label>
             <select
               id="admin-item-category"
@@ -604,7 +613,7 @@ export default function AdminPage() {
               htmlFor="admin-item-dietary"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Dietary Tag
+              {t.admin.dietaryTag}
             </label>
             <select
               id="admin-item-dietary"
@@ -612,9 +621,9 @@ export default function AdminPage() {
               onChange={(e) => setDietaryTag(e.target.value as DietaryTag)}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
             >
-              <option value="veg">Veg</option>
-              <option value="vegan">Vegan</option>
-              <option value="non_veg">Non-Veg</option>
+              <option value="veg">{t.home.dietVeg}</option>
+              <option value="vegan">{t.home.dietVegan}</option>
+              <option value="non_veg">{t.home.dietNonVeg}</option>
             </select>
           </div>
 
@@ -623,7 +632,7 @@ export default function AdminPage() {
               htmlFor="admin-item-prep"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Prep Time (mins)
+              {t.admin.prepTime}
             </label>
             <input
               id="admin-item-prep"
@@ -642,7 +651,7 @@ export default function AdminPage() {
               htmlFor="admin-item-stock"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Daily Stock
+              {t.admin.dailyStock}
             </label>
             <input
               id="admin-item-stock"
@@ -667,7 +676,7 @@ export default function AdminPage() {
               onChange={(e) => setIsQuickGrab(e.target.checked)}
               className="h-5 w-5 rounded border-slate-300"
             />
-            Mark as Express Quick-Grab item (~1–2 min pickup lane)
+            {t.admin.quickGrabCheck}
           </label>
 
           {feedback && (
@@ -686,7 +695,7 @@ export default function AdminPage() {
               disabled={savingItem}
               className="min-h-[44px] rounded-xl bg-tiu-saffron px-5 text-sm font-extrabold text-tiu-navy hover:bg-amber-400 disabled:opacity-60"
             >
-              {savingItem ? "Adding Item..." : "Add Item to Live Menu"}
+              {savingItem ? t.admin.addingItemBtn : t.admin.addItemBtn}
             </button>
           </div>
         </form>
@@ -697,40 +706,39 @@ export default function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Package className="h-4 w-4 text-tiu-blue" />
-              Live Menu Inventory &amp; Availability Control
+              <Package className="h-4 w-4 text-tiu-blue shrink-0" aria-hidden="true" />
+              {t.admin.inventoryHeading}
             </h2>
             <p className="text-xs text-slate-600">
-              Stock edits broadcast immediately to student menus, trays, and
-              kitchen screens.
+              {t.admin.inventorySubtitle}
             </p>
           </div>
 
           <div
             role="group"
-            aria-label="Filter inventory by availability status"
+            aria-label={t.admin.inventoryHeading}
             className="flex flex-wrap gap-1.5 text-xs font-bold"
           >
             {(
               [
                 {
                   id: "all",
-                  label: `All (${inventoryStats.total})`,
+                  label: `${t.home.dietAll} (${inventoryStats.total})`,
                   activeClass: "bg-tiu-navy text-white",
                 },
                 {
                   id: "available",
-                  label: `Available (${inventoryStats.available})`,
+                  label: `${t.card.available} (${inventoryStats.available})`,
                   activeClass: "bg-emerald-700 text-white",
                 },
                 {
                   id: "limited_stock",
-                  label: `Limited Stock (${inventoryStats.limited})`,
+                  label: `${t.card.limitedStock} (${inventoryStats.limited})`,
                   activeClass: "bg-amber-700 text-white",
                 },
                 {
                   id: "sold_out",
-                  label: `Sold Out (${inventoryStats.soldOut})`,
+                  label: `${t.card.soldOut} (${inventoryStats.soldOut})`,
                   activeClass: "bg-rose-700 text-white",
                 },
               ] as const
@@ -754,7 +762,7 @@ export default function AdminPage() {
 
         <div className="relative mt-4">
           <label htmlFor="admin-inventory-search" className="sr-only">
-            Search menu items or category
+            {t.admin.searchInventory}
           </label>
           <Search
             aria-hidden="true"
@@ -765,7 +773,7 @@ export default function AdminPage() {
             type="search"
             value={inventoryQuery}
             onChange={(e) => setInventoryQuery(e.target.value)}
-            placeholder="Search menu items or category..."
+            placeholder={t.admin.searchInventory}
             className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
           />
         </div>
@@ -877,7 +885,7 @@ export default function AdminPage() {
                         : "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
                     }`}
                   >
-                    {availability.canOrder ? "Mark Sold Out" : "Restock (+20)"}
+                    {availability.canOrder ? t.kitchen.markSoldOut : t.kitchen.restock}
                   </button>
                 </div>
               </div>
@@ -885,7 +893,7 @@ export default function AdminPage() {
           })}
           {filteredInventory.length === 0 && (
             <p className="py-6 text-center text-xs font-semibold text-slate-500">
-              No menu items match this filter.
+              {t.admin.noMatches}
             </p>
           )}
         </div>

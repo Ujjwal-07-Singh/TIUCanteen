@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import { useLanguage } from "@/components/LanguageContext";
 import { SlotCountdown } from "@/components/SlotCountdown";
 import { formatPricePaise } from "@/lib/pricing";
 import { useCanteenStream } from "@/lib/useCanteenStream";
@@ -56,6 +57,7 @@ const STATUS_META: Record<
 };
 
 export default function OrdersWalletPage() {
+  const { t } = useLanguage();
   const { data, refresh } = useCanteenStream();
   const {
     recentOrders,
@@ -94,9 +96,7 @@ export default function OrdersWalletPage() {
     e.preventDefault();
     const cleaned = lookupId.trim().toUpperCase();
     if (!cleaned) {
-      setErrorMsg(
-        "Enter your TIU Roll ID (e.g. TIU24CSE042) to search your orders."
-      );
+      setErrorMsg(t.orders.emptyLookupError);
       return;
     }
 
@@ -149,11 +149,10 @@ export default function OrdersWalletPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">
-            My Order Tokens &amp; Pass Wallet
+            {t.orders.walletTitle}
           </h1>
           <p className="text-xs text-slate-600 sm:text-sm">
-            Track active tokens, cancel before prep if plans change, or reorder
-            in one tap.
+            {t.orders.walletSubtitle}
           </p>
         </div>
 
@@ -161,7 +160,7 @@ export default function OrdersWalletPage() {
           href="/"
           className="inline-flex min-h-[44px] items-center rounded-xl bg-tiu-navy px-4 text-xs font-bold text-white hover:bg-tiu-blue"
         >
-          + New Order
+          {t.orders.newOrder}
         </Link>
       </div>
 
@@ -173,7 +172,7 @@ export default function OrdersWalletPage() {
       >
         <div className="relative flex-1">
           <label htmlFor="lookup-roll-id" className="sr-only">
-            Find orders by TIU Roll ID
+            {t.orders.lookupPlaceholder}
           </label>
           <Search
             aria-hidden="true"
@@ -188,7 +187,7 @@ export default function OrdersWalletPage() {
               setLookupId(e.target.value);
               if (errorMsg) setErrorMsg(null);
             }}
-            placeholder="Find orders by TIU Roll ID (e.g. TIU24CSE042)"
+            placeholder={t.orders.lookupPlaceholder}
             className="min-h-[44px] w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm uppercase text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
           />
         </div>
@@ -197,7 +196,7 @@ export default function OrdersWalletPage() {
           disabled={searching}
           className="min-h-[44px] rounded-xl bg-tiu-saffron px-5 text-xs font-extrabold text-tiu-navy hover:bg-amber-400 disabled:opacity-60"
         >
-          {searching ? "Searching..." : "Find My Tokens"}
+          {searching ? t.orders.searching : t.orders.findTokens}
         </button>
       </form>
 
@@ -212,13 +211,12 @@ export default function OrdersWalletPage() {
 
       {combinedOrders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <Ticket className="mx-auto h-10 w-10 text-slate-300" />
+          <Ticket className="mx-auto h-10 w-10 text-slate-300" aria-hidden="true" />
           <h2 className="mt-3 text-base font-bold text-slate-900">
-            No saved order tokens yet
+            {t.orders.noSavedTitle}
           </h2>
           <p className="mt-1 text-xs text-slate-600">
-            Pre-order from the menu or enter your TIU Roll ID above to pull up a
-            live pass.
+            {t.orders.noSavedHint}
           </p>
         </div>
       ) : (
@@ -228,6 +226,8 @@ export default function OrdersWalletPage() {
               order.status === "pending" || order.status === "preparing";
             const statusMeta = STATUS_META[order.status];
             const StatusIcon = statusMeta.icon;
+            const statusLabel =
+              t.orders.statusLabels[order.status] ?? statusMeta.label;
 
             return (
               <div
@@ -259,7 +259,7 @@ export default function OrdersWalletPage() {
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${statusMeta.classes}`}
                   >
                     <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{statusMeta.label}</span>
+                    <span>{statusLabel}</span>
                   </span>
                 </div>
 
@@ -283,7 +283,9 @@ export default function OrdersWalletPage() {
                         className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-900 hover:bg-rose-100 disabled:opacity-50"
                       >
                         <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        {cancellingId === order.id ? "Cancelling..." : "Cancel"}
+                        {cancellingId === order.id
+                          ? t.orders.cancelling
+                          : t.orders.cancel}
                       </button>
                     )}
 
@@ -303,14 +305,14 @@ export default function OrdersWalletPage() {
                       className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Reorder
+                      {t.orders.reorder}
                     </button>
 
                     <Link
                       href={`/orders/${order.id}`}
                       className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-tiu-navy px-4 text-xs font-bold text-white hover:bg-tiu-blue"
                     >
-                      Open Pass
+                      {t.orders.openPass}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>

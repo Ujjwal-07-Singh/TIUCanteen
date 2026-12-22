@@ -14,6 +14,12 @@ import {
   summarizeMenuCategories,
 } from "@/lib/menu-filter";
 import { distributeEqualSplitPaise, formatPricePaise } from "@/lib/pricing";
+import {
+  DEFAULT_LOCALE,
+  getDictionary,
+  isSupportedLocale,
+  SUPPORTED_LOCALES,
+} from "@/lib/i18n";
 import { INITIAL_MENU } from "@/lib/seed";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
 import {
@@ -1046,5 +1052,43 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
         ],
       })
     ).toContain("4 digits");
+  });
+
+  it("provides English default, Hindi, and Bengali UI dictionaries and localized validation", () => {
+    expect(DEFAULT_LOCALE).toBe("en");
+    expect(SUPPORTED_LOCALES.map((l) => l.code)).toEqual(["en", "hi", "bn"]);
+    expect(isSupportedLocale("hi")).toBe(true);
+    expect(isSupportedLocale("bn")).toBe(true);
+    expect(isSupportedLocale("fr")).toBe(false);
+
+    const en = getDictionary("en");
+    const hi = getDictionary("hi");
+    const bn = getDictionary("bn");
+
+    expect(en.nav.menu).toBe("Menu");
+    expect(hi.nav.menu).toBe("मेनू");
+    expect(bn.nav.menu).toBe("মেনু");
+    expect(hi.card.addToCart).not.toBe(en.card.addToCart);
+    expect(bn.card.addToCart).not.toBe(en.card.addToCart);
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "",
+        studentId: "TIU-24-001",
+        splitEnabled: false,
+        splitMembers: [],
+        locale: "hi",
+      })
+    ).toBe(hi.validation.nameMin);
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "Ankit",
+        studentId: "1",
+        splitEnabled: false,
+        splitMembers: [],
+        locale: "bn",
+      })
+    ).toBe(bn.validation.idMin);
   });
 });

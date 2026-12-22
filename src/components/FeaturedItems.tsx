@@ -5,6 +5,7 @@ import { AlertTriangle, Flame } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { CardCartControl } from "@/components/CardCartControl";
 import { useCart } from "@/components/CartContext";
+import { useLanguage } from "@/components/LanguageContext";
 import { getItemAvailability } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
 import type { MenuItem } from "@/types/canteen";
@@ -17,10 +18,13 @@ interface FeaturedCardProps {
 
 function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
   const { cart, addItem, decrementItem } = useCart();
+  const { t } = useLanguage();
   const availability = getItemAvailability(item);
   const soldOut = !availability.canOrder;
   const priceText = item.priceLabel ?? formatPricePaise(item.pricePaise);
   const quantity = cart.find((c) => c.menuItemId === item.id)?.quantity ?? 0;
+  const categoryLabel =
+    t.categories.menuCategories[item.category] ?? item.category;
 
   return (
     <article
@@ -56,7 +60,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
           </span>
           {item.isQuickGrab && (
             <span className="rounded-full bg-tiu-saffron/95 px-2.5 py-0.5 text-xs font-black text-tiu-navy shadow-sm backdrop-blur-sm">
-              ⚡ Quick-Grab
+              {t.featured.quickGrab}
             </span>
           )}
           <AvailabilityBadge item={item} compact />
@@ -70,7 +74,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
           </span>
           {quantity > 0 && (
             <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-extrabold text-white shadow">
-              {quantity} in cart
+              {quantity} {t.featured.inCart}
             </span>
           )}
         </div>
@@ -80,7 +84,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-xs font-semibold uppercase text-slate-600 tracking-wide">
-              {item.category}
+              {categoryLabel}
             </span>
             <AvailabilityBadge item={item} showStockCount compact />
           </div>
@@ -93,7 +97,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
           {availability.isLimited && (
             <p className="mb-2.5 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
               <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
-              <span>Limited Stock — only {availability.remainingStock} left</span>
+              <span>{t.featured.limitedStockLeft(availability.remainingStock)}</span>
             </p>
           )}
         </div>
@@ -101,7 +105,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
           <div>
             <div className="font-extrabold text-slate-900">{priceText}</div>
             <div className="text-xs text-slate-600">
-              ~{item.prepTimeMins} min prep
+              {t.featured.minPrep(item.prepTimeMins)}
             </div>
           </div>
           <CardCartControl
@@ -118,6 +122,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
 }
 
 export function FeaturedItems({ menu }: { menu: MenuItem[] }) {
+  const { t } = useLanguage();
   const popular = menu.filter((m) => m.popular);
   const quickGrab = menu.filter((m) => m.isQuickGrab);
 
@@ -127,10 +132,10 @@ export function FeaturedItems({ menu }: { menu: MenuItem[] }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
           <div>
             <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-2">
-              Popular &amp; Express Picks
+              {t.featured.heading}
             </h2>
             <p className="text-slate-600">
-              Student favorites and 1–2 minute quick-grab items for tight breaks.
+              {t.featured.subtitle}
             </p>
           </div>
         </div>
@@ -140,7 +145,7 @@ export function FeaturedItems({ menu }: { menu: MenuItem[] }) {
             <FeaturedCard
               key={item.id}
               item={item}
-              badge="Popular"
+              badge={t.featured.popularBadge}
               badgeColor="text-tiu-saffron"
             />
           ))}
@@ -148,7 +153,7 @@ export function FeaturedItems({ menu }: { menu: MenuItem[] }) {
             <FeaturedCard
               key={`quick-${item.id}`}
               item={item}
-              badge="Express"
+              badge={t.featured.expressBadge}
               badgeColor="text-amber-300"
             />
           ))}

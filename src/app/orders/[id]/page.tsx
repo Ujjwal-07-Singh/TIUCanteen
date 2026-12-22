@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import { useLanguage } from "@/components/LanguageContext";
 import { SlotCountdown } from "@/components/SlotCountdown";
 import { TokenBadge } from "@/components/TokenBadge";
 import { formatPricePaise } from "@/lib/pricing";
@@ -26,6 +27,7 @@ const STEPS: Array<{ status: OrderStatus; label: string }> = [
 ];
 
 export default function OrderTrackerPage() {
+  const { t } = useLanguage();
   const params = useParams<{ id: string }>();
   const orderId = params.id;
   const { getSavedOrder, savePlacedOrder } = useCart();
@@ -90,7 +92,7 @@ export default function OrderTrackerPage() {
   if (loading && !order) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        Loading your digital pickup token...
+        {t.orders.loadingPass}
       </div>
     );
   }
@@ -99,16 +101,16 @@ export default function OrderTrackerPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
         <h1 className="text-lg font-bold text-slate-900">
-          Pickup pass not found
+          {t.orders.notFoundTitle}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          This order may have expired or belongs to another session.
+          {t.orders.notFoundHint}
         </p>
         <Link
           href="/"
           className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-tiu-navy px-4 text-sm font-bold text-white"
         >
-          Back to Menu
+          {t.orders.backToMenu}
         </Link>
       </div>
     );
@@ -130,14 +132,14 @@ export default function OrderTrackerPage() {
           className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          All My Orders
+          {t.orders.allMyOrders}
         </Link>
         <Link
           href="/display"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
         >
           <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-          Open Kiosk Display
+          {t.orders.openKioskDisplay}
         </Link>
       </div>
 
@@ -169,14 +171,14 @@ export default function OrderTrackerPage() {
           )}
           <span>
             {isCancelled
-              ? `Order #${order.tokenCode} was cancelled. Slot and item stock have been released.`
+              ? t.orders.banners.cancelled(order.tokenCode)
               : isReady
-                ? `Token ${order.tokenCode} is READY FOR PICKUP at the ${order.isExpress ? "Express" : "Main"} Counter!`
+                ? t.orders.banners.ready(order.tokenCode, order.isExpress)
                 : order.status === "preparing"
-                  ? "Kitchen is preparing your order now."
+                  ? t.orders.banners.preparing
                   : isCompleted
-                    ? "Order Completed! Collected and verified at the counter."
-                    : `Confirmed for break slot ${order.slotLabel}. Wait away from the counter until ready.`}
+                    ? t.orders.banners.completed
+                    : t.orders.banners.confirmed(order.slotLabel)}
           </span>
         </div>
       </div>
@@ -195,13 +197,15 @@ export default function OrderTrackerPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex items-center gap-1.5">
                   <Clock className="h-4 w-4 text-tiu-blue" aria-hidden="true" />
-                  Pickup Window: {order.slotLabel}
+                  {t.orders.pickupWindow} {order.slotLabel}
                 </span>
                 {!isCompleted && (
                   <SlotCountdown slotLabel={order.slotLabel} />
                 )}
               </div>
-              <span>Est. Prep: ~{order.estimatedWaitMins} min</span>
+              <span>
+                {t.orders.estPrep} ~{order.estimatedWaitMins} min
+              </span>
             </div>
 
             <ol
@@ -211,6 +215,8 @@ export default function OrderTrackerPage() {
               {STEPS.map((step, idx) => {
                 const reached = currentStepIdx >= idx;
                 const isCurrent = currentStepIdx === idx;
+                const stepLabel =
+                  t.orders.statusLabels[step.status] ?? step.label;
                 return (
                   <li
                     key={step.status}
@@ -237,7 +243,7 @@ export default function OrderTrackerPage() {
                         reached ? "text-slate-900" : "text-slate-600"
                       }`}
                     >
-                      {step.label}
+                      {stepLabel}
                       <span className="sr-only">
                         {isCurrent
                           ? " (Current status)"
@@ -288,7 +294,7 @@ export default function OrderTrackerPage() {
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-slate-900">
-          <span>Total Paid</span>
+          <span>{t.orders.totalPaid}</span>
           <span>{formatPricePaise(order.totalPaise)}</span>
         </div>
 

@@ -10,6 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
+import { useLanguage } from "@/components/LanguageContext";
 import { StaffQrScanner } from "@/components/StaffQrScanner";
 import { getItemAvailability } from "@/lib/availability";
 import { computeBatchPrepSummary } from "@/lib/crowd";
@@ -38,6 +39,7 @@ const NEXT_STATUS: Partial<
 };
 
 export default function KitchenDashboardPage() {
+  const { t } = useLanguage();
   const { data, loading, refresh } = useCanteenStream();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -136,14 +138,13 @@ export default function KitchenDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tiu-navy p-5 text-white shadow-sm">
         <div className="flex items-center gap-3">
-          <ChefHat className="h-7 w-7 text-tiu-saffron" />
+          <ChefHat className="h-7 w-7 text-tiu-saffron shrink-0" aria-hidden="true" />
           <div>
             <h1 className="text-xl font-extrabold sm:text-2xl">
-              Kitchen Batch Prep &amp; Slot Queue
+              {t.kitchen.title}
             </h1>
-            <p className="text-xs text-slate-300 sm:text-sm">
-              Cook items in batches per upcoming break bell and toggle sold-out
-              items in one tap.
+            <p className="text-xs text-slate-200 sm:text-sm">
+              {t.kitchen.subtitle}
             </p>
           </div>
         </div>
@@ -161,23 +162,23 @@ export default function KitchenDashboardPage() {
       <StaffQrScanner onVerified={refresh} />
 
       {loading && !data ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading kitchen queue...
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+          {t.kitchen.loading}
         </div>
       ) : (
         <>
           {/* Batch Prep Summary */}
           <section className="space-y-3">
             <div className="flex items-center gap-2">
-              <Flame className="h-5 w-5 text-amber-600" />
+              <Flame className="h-5 w-5 text-amber-600 shrink-0" aria-hidden="true" />
               <h2 className="text-lg font-extrabold text-slate-900">
-                Batch Prep Summary by Break Slot
+                {t.kitchen.batchHeading}
               </h2>
             </div>
 
             {batchSummary.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-                All upcoming slots are caught up.
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                {t.kitchen.caughtUp}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -196,7 +197,7 @@ export default function KitchenDashboardPage() {
                         </div>
                       </div>
                       <span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-950">
-                        {batch.pendingOrdersCount} active orders
+                        {batch.pendingOrdersCount} {t.kitchen.activeOrdersLabel}
                       </span>
                     </div>
 
@@ -222,15 +223,15 @@ export default function KitchenDashboardPage() {
           {/* Slot-Grouped Order Queue */}
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-tiu-blue" />
+              <Clock className="h-5 w-5 text-tiu-blue shrink-0" aria-hidden="true" />
               <h2 className="text-lg font-extrabold text-slate-900">
-                Active Orders Grouped by Pickup Slot
+                {t.kitchen.queueHeading}
               </h2>
             </div>
 
             {activeOrdersBySlot.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-                No pending, preparing, or ready orders right now.
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                {t.kitchen.noActiveOrders}
               </div>
             ) : (
               activeOrdersBySlot.map(([slotId, group]) => (
@@ -241,18 +242,24 @@ export default function KitchenDashboardPage() {
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <div className="font-extrabold text-slate-900">
                       {group.label}{" "}
-                      <span className="text-xs font-medium text-slate-500">
+                      <span className="text-xs font-medium text-slate-600">
                         • {group.breakName}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-500">
-                      {group.orders.length} orders
+                    <span className="text-xs font-bold text-slate-600">
+                      {group.orders.length} {t.kitchen.ordersWord}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                     {group.orders.map((order) => {
                       const action = NEXT_STATUS[order.status];
+                      const actionLabel =
+                        order.status === "pending"
+                          ? t.kitchen.startPreparing
+                          : order.status === "preparing"
+                            ? t.kitchen.markReady
+                            : t.kitchen.markCompleted;
                       return (
                         <div
                           key={order.id}
@@ -286,9 +293,7 @@ export default function KitchenDashboardPage() {
                                   <Clock className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
                                 )}
                                 <span>
-                                  {order.status === "pending"
-                                    ? "Queued"
-                                    : order.status}
+                                  {t.orders.statusLabels[order.status]}
                                 </span>
                               </span>
                             </div>
@@ -316,11 +321,11 @@ export default function KitchenDashboardPage() {
                               className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition disabled:opacity-60 ${action.style}`}
                             >
                               {order.status === "ready" ? (
-                                <PackageCheck className="h-4 w-4" />
+                                <PackageCheck className="h-4 w-4" aria-hidden="true" />
                               ) : (
-                                <CheckCircle2 className="h-4 w-4" />
+                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                               )}
-                              {action.label}
+                              {actionLabel}
                             </button>
                           )}
                         </div>
@@ -335,11 +340,10 @@ export default function KitchenDashboardPage() {
           {/* Instant Stock / Sold Out Toggles */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-extrabold text-slate-900">
-              Instant Item Availability &amp; Sold-Out Toggles
+              {t.kitchen.availabilityHeading}
             </h2>
             <p className="mb-4 text-xs text-slate-600">
-              Mark an item Sold Out immediately so students stop ordering it
-              during peak rush.
+              {t.kitchen.availabilitySubtitle}
             </p>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -380,7 +384,7 @@ export default function KitchenDashboardPage() {
                           : "bg-rose-100 text-rose-900 hover:bg-emerald-100 hover:text-emerald-900"
                       }`}
                     >
-                      {available ? "Mark Sold Out" : "Restock (+20)"}
+                      {available ? t.kitchen.markSoldOut : t.kitchen.restock}
                     </button>
                   </div>
                 );

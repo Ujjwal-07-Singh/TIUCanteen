@@ -17,6 +17,7 @@ import {
 import { useCart } from "@/components/CartContext";
 import { CategoryCards } from "@/components/CategoryCards";
 import { CrowdMeter } from "@/components/CrowdMeter";
+import { useLanguage } from "@/components/LanguageContext";
 import { MenuCard } from "@/components/MenuCard";
 import {
   filterMenuItems,
@@ -50,6 +51,7 @@ export function StudentHomeClient({
 }: {
   initialOverview: CanteenOverview;
 }) {
+  const { t } = useLanguage();
   const { data } = useCanteenStream(initialOverview);
   const overview = data ?? initialOverview;
 
@@ -121,7 +123,9 @@ export function StudentHomeClient({
   );
 
   const activeCategoryLabel =
-    browseCategories.find((c) => c.id === browseCategory)?.label ?? "All Items";
+    t.categories.browseLabels[browseCategory] ??
+    browseCategories.find((c) => c.id === browseCategory)?.label ??
+    t.categories.browseLabels.ALL;
 
   const filteredMenu = useMemo(
     () =>
@@ -193,12 +197,12 @@ export function StudentHomeClient({
                   </div>
                   <div>
                     <div className="text-xs font-bold uppercase tracking-wide text-emerald-900">
-                      Active Order Token • {activeStudentOrder.slotLabel}
+                      {t.home.activeOrderToken} • {activeStudentOrder.slotLabel}
                     </div>
                     <div className="text-lg font-extrabold text-slate-900">
                       #{activeStudentOrder.tokenCode} —{" "}
-                      <span className="capitalize">
-                        {activeStudentOrder.status.replace("_", " ")}
+                      <span>
+                        {t.orders.statusLabels[activeStudentOrder.status]}
                       </span>
                     </div>
                   </div>
@@ -212,7 +216,7 @@ export function StudentHomeClient({
                 <div>
                   <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
                     <ArrowRight className="h-3.5 w-3.5 text-tiu-blue" aria-hidden="true" />
-                    1-Tap Reorder Favorite
+                    {t.home.reorderFavorite}
                   </div>
                   <div className="mt-0.5 text-sm font-bold text-slate-900">
                     {recentOrders[0].items
@@ -220,7 +224,7 @@ export function StudentHomeClient({
                       .join(", ")}
                   </div>
                   <div className="text-xs text-slate-600">
-                    Last paid {formatPricePaise(recentOrders[0].totalPaise)}
+                    {t.home.lastPaid} {formatPricePaise(recentOrders[0].totalPaise)}
                   </div>
                 </div>
                 <Link
@@ -232,7 +236,7 @@ export function StudentHomeClient({
                   }}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-tiu-navy px-3.5 text-xs font-bold text-white hover:bg-tiu-blue"
                 >
-                  Reorder
+                  {t.home.reorder}
                 </Link>
               </div>
             )}
@@ -249,14 +253,14 @@ export function StudentHomeClient({
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
               </div>
               <h2 className="text-sm font-bold text-slate-900 sm:text-base">
-                Upcoming Break Pickup Windows
+                {t.home.upcomingWindows}
               </h2>
             </div>
             <Link
               href="/cart"
               className="text-xs font-bold text-tiu-blue hover:underline"
             >
-              Reserve slot in Checkout →
+              {t.home.reserveInCheckout}
             </Link>
           </div>
 
@@ -290,9 +294,9 @@ export function StudentHomeClient({
                     <span>
                       {isFull
                         ? slot.isActive
-                          ? "Slot Full"
-                          : "Paused"
-                        : `${left}/${slot.maxOrders} spots open`}
+                          ? t.home.slotFull
+                          : t.home.paused
+                        : t.home.spotsOpen(left, slot.maxOrders)}
                     </span>
                   </div>
                 </div>
@@ -317,18 +321,21 @@ export function StudentHomeClient({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-1.5">
-                Canteen Menu &amp; Price List
+                {t.home.menuHeading}
               </h2>
               <p aria-live="polite" className="text-sm text-slate-600">
-                Showing{" "}
+                {t.home.showingPrefix}{" "}
                 <span className="font-bold text-slate-900">
                   {filteredMenu.length}
                 </span>{" "}
-                of{" "}
+                {t.home.of}{" "}
                 <span className="font-semibold text-slate-700">
                   {overview.menu.length}
                 </span>{" "}
-                {filteredMenu.length === 1 ? "item" : "items"} in{" "}
+                {filteredMenu.length === 1
+                  ? t.home.itemSingular
+                  : t.home.itemPlural}{" "}
+                {t.home.inWord}{" "}
                 <span className="font-bold text-tiu-navy">
                   {activeCategoryLabel}
                 </span>
@@ -343,7 +350,7 @@ export function StudentHomeClient({
                 className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-800 transition hover:bg-rose-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Clear Filters
+                {t.home.clearFilters}
               </button>
             )}
           </div>
@@ -351,14 +358,14 @@ export function StudentHomeClient({
           {/* Prominent Search & Multi-Filter Control Panel */}
           <div
             role="search"
-            aria-label="Filter canteen menu"
+            aria-label={t.home.searchAria}
             className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
           >
             {/* Search Input + Quick Sort */}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <div className="relative flex-1">
                 <label htmlFor="menu-search-input" className="sr-only">
-                  Search your favourite food
+                  {t.home.searchAria}
                 </label>
                 <Search
                   aria-hidden="true"
@@ -369,13 +376,13 @@ export function StudentHomeClient({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search your favourite food..."
+                  placeholder={t.home.searchPlaceholder}
                   className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-11 pr-12 text-sm font-medium text-slate-900 placeholder:text-slate-500 transition focus:border-tiu-navy focus:bg-white"
                 />
                 {search && (
                   <button
                     type="button"
-                    aria-label="Clear search"
+                    aria-label={t.home.clearSearchAria}
                     onClick={() => setSearch("")}
                     className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                   >
@@ -386,7 +393,7 @@ export function StudentHomeClient({
 
               <div className="flex items-center gap-2">
                 <label htmlFor="menu-sort-select" className="sr-only">
-                  Sort menu items
+                  {t.home.sortAria}
                 </label>
                 <SlidersHorizontal
                   className="h-4 w-4 shrink-0 text-slate-600"
@@ -396,12 +403,12 @@ export function StudentHomeClient({
                   id="menu-sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as MenuSortOption)}
-                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 focus:border-tiu-navy md:w-48"
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 focus:border-tiu-navy md:w-52"
                 >
-                  <option value="popular">Sort: Popular</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
-                  <option value="fastest">Fastest Prep</option>
+                  <option value="popular">{t.home.sortOptions.popular}</option>
+                  <option value="price_asc">{t.home.sortOptions.price_asc}</option>
+                  <option value="price_desc">{t.home.sortOptions.price_desc}</option>
+                  <option value="fastest">{t.home.sortOptions.fastest}</option>
                 </select>
               </div>
             </div>
@@ -409,7 +416,7 @@ export function StudentHomeClient({
             {/* Popular Search Keyword Chips */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="font-semibold text-slate-600 mr-1">
-                Quick search:
+                {t.home.quickSearch}
               </span>
               {QUICK_SEARCH_KEYWORDS.map((kw) => {
                 const active =
@@ -436,18 +443,18 @@ export function StudentHomeClient({
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
               <div
                 role="group"
-                aria-label="Dietary preference"
+                aria-label={t.home.dietLabel}
                 className="flex flex-wrap items-center gap-1.5"
               >
                 <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Diet:
+                  {t.home.dietLabel}
                 </span>
                 {(
                   [
-                    { id: "ALL", label: "All", dot: null },
-                    { id: "veg", label: "Veg", dot: "bg-emerald-600" },
-                    { id: "non_veg", label: "Non-Veg", dot: "bg-rose-600" },
-                    { id: "vegan", label: "Vegan", dot: "bg-teal-600" },
+                    { id: "ALL", label: t.home.dietAll, dot: null },
+                    { id: "veg", label: t.home.dietVeg, dot: "bg-emerald-600" },
+                    { id: "non_veg", label: t.home.dietNonVeg, dot: "bg-rose-600" },
+                    { id: "vegan", label: t.home.dietVegan, dot: "bg-teal-600" },
                   ] as const
                 ).map((d) => (
                   <button
@@ -483,7 +490,7 @@ export function StudentHomeClient({
                       : "border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100"
                   }`}
                 >
-                  ⚡ Quick-Grab (1–2 min)
+                  {t.home.quickGrabFilter}
                 </button>
                 <button
                   type="button"
@@ -495,7 +502,7 @@ export function StudentHomeClient({
                       : "border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
                   }`}
                 >
-                  In Stock Only
+                  {t.home.inStockOnly}
                 </button>
               </div>
             </div>
@@ -504,11 +511,11 @@ export function StudentHomeClient({
             <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
               <div
                 role="group"
-                aria-label="Price range presets"
+                aria-label={t.home.priceLabel}
                 className="flex flex-wrap items-center gap-1.5"
               >
                 <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Price:
+                  {t.home.priceLabel}
                 </span>
                 {PRICE_RANGE_PRESETS.map((preset) => {
                   const presetMin =
@@ -521,6 +528,10 @@ export function StudentHomeClient({
                       : "";
                   const isActive =
                     minPriceInput === presetMin && maxPriceInput === presetMax;
+                  const presetLabel =
+                    t.home.pricePresets[
+                      preset.id as keyof typeof t.home.pricePresets
+                    ] ?? preset.label;
                   return (
                     <button
                       key={preset.id}
@@ -538,16 +549,18 @@ export function StudentHomeClient({
                           : "border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       }`}
                     >
-                      {preset.label}
+                      {presetLabel}
                     </button>
                   );
                 })}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-slate-600">Custom ₹:</span>
+                <span className="font-semibold text-slate-600">
+                  {t.home.customRupees}
+                </span>
                 <label htmlFor="min-price-input" className="sr-only">
-                  Minimum price in rupees
+                  {t.home.minPricePlaceholder}
                 </label>
                 <input
                   id="min-price-input"
@@ -558,12 +571,12 @@ export function StudentHomeClient({
                   aria-invalid={isInvalidPriceRange}
                   value={minPriceInput}
                   onChange={(e) => setMinPriceInput(e.target.value)}
-                  placeholder="Min ₹"
+                  placeholder={t.home.minPricePlaceholder}
                   className="min-h-[44px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                 />
                 <span aria-hidden="true" className="text-slate-600">–</span>
                 <label htmlFor="max-price-input" className="sr-only">
-                  Maximum price in rupees
+                  {t.home.maxPricePlaceholder}
                 </label>
                 <input
                   id="max-price-input"
@@ -574,7 +587,7 @@ export function StudentHomeClient({
                   aria-invalid={isInvalidPriceRange}
                   value={maxPriceInput}
                   onChange={(e) => setMaxPriceInput(e.target.value)}
-                  placeholder="Max ₹"
+                  placeholder={t.home.maxPricePlaceholder}
                   className="min-h-[44px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                 />
               </div>
@@ -585,14 +598,16 @@ export function StudentHomeClient({
                 role="alert"
                 className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
               >
-                Minimum price (₹{parsedMinPrice}) is higher than maximum price
-                (₹{parsedMaxPrice}). Adjust one bound or{" "}
+                {t.home.invalidPriceWarning(
+                  parsedMinPrice ?? 0,
+                  parsedMaxPrice ?? 0
+                )}{" "}
                 <button
                   type="button"
                   onClick={() => applyPricePreset(undefined, undefined)}
                   className="underline font-extrabold"
                 >
-                  clear price filter
+                  {t.home.clearPriceFilter}
                 </button>
                 .
               </div>
@@ -609,35 +624,32 @@ export function StudentHomeClient({
           {/* Menu Grid or Helpful Empty State */}
           {filteredMenu.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm sm:p-12">
-              <SearchX className="mx-auto h-10 w-10 text-slate-400" />
+              <SearchX className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
               <h3 className="mt-3 text-lg font-extrabold text-slate-900">
                 {search.trim()
-                  ? `No dishes found for "${search.trim()}"`
-                  : "No food items match your selected filters"}
+                  ? t.home.noDishesForQuery(search.trim())
+                  : t.home.noFilterMatches}
               </h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
-                Try another keyword (like <strong>Maggi</strong>,{" "}
-                <strong>Biryani</strong>, <strong>Roll</strong>, or{" "}
-                <strong>Coffee</strong>), widen your price range, or switch back
-                to <strong>All Items</strong>.
+                {t.home.emptyHint}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 {search.trim() && (
                   <button
                     type="button"
                     onClick={() => setSearch("")}
-                    className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                    className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-50"
                   >
-                    Clear Search Text
+                    {t.home.clearSearchText}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-tiu-navy px-5 text-xs font-extrabold text-white hover:bg-tiu-blue"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-tiu-navy px-5 text-xs font-extrabold text-white hover:bg-tiu-blue"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Clear All Filters
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.home.clearAllFilters}
                 </button>
               </div>
             </div>
@@ -667,23 +679,26 @@ export function StudentHomeClient({
             <div>
               <div className="flex items-center gap-2 text-sm font-extrabold">
                 <span>
-                  {totalItems} {totalItems === 1 ? "item" : "items"}
+                  {totalItems}{" "}
+                  {totalItems === 1
+                    ? t.home.itemSingular
+                    : t.home.itemPlural}
                 </span>
-                <span>•</span>
+                <span aria-hidden="true">•</span>
                 <span className="text-tiu-saffron">
                   {formatPricePaise(totalPaise)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-300">
+              <div className="text-xs text-slate-200">
                 {isAllQuickGrab
-                  ? "⚡ Quick-Grab Express Lane eligible"
-                  : "Reserve a break-time pickup slot next"}
+                  ? t.home.expressEligible
+                  : t.home.reserveSlotNext}
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-tiu-saffron px-4 py-2 text-xs font-extrabold text-tiu-navy sm:text-sm">
-              Choose Slot &amp; Pre-Order
-              <ArrowRight className="h-4 w-4" />
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-tiu-saffron px-4 py-2 text-xs font-extrabold text-tiu-navy sm:text-sm">
+              {t.home.chooseSlotPreOrder}
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </span>
           </Link>
         </div>

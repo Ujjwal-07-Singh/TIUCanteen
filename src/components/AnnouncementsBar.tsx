@@ -2,42 +2,47 @@
 
 import { ArrowRight, Clock, Flame, AlertTriangle, Sparkles } from "lucide-react";
 import Link from "next/link";
-
-const HOURS = [
-  { day: "Mon – Fri", time: "10:30 AM – 3:40 PM", label: "Break & Lunch" },
-  { day: "Saturday", time: "11:00 AM – 2:00 PM", label: "Limited Menu" },
-  { day: "Sunday", time: "Closed", label: "Weekly Off" },
-];
-
-const ANNOUNCEMENTS = [
-  {
-    icon: Sparkles,
-    color: "text-tiu-saffron",
-    title: "Express Quick-Grab Lane",
-    body: "Bottled drinks, snacks & ready items in 1–2 minutes.",
-  },
-  {
-    icon: AlertTriangle,
-    color: "text-amber-300",
-    title: "Slot Caps in Effect",
-    body: "Each break window is capped to prevent overcrowding. Book early.",
-  },
-];
+import { useLanguage } from "@/components/LanguageContext";
 
 export function AnnouncementsBar() {
+  const { t } = useLanguage();
+
+  const hours = [
+    { day: t.announcements.monFri, time: "10:30 AM – 3:40 PM", label: t.announcements.breakLunch },
+    { day: t.announcements.saturday, time: "11:00 AM – 2:00 PM", label: t.announcements.limitedMenu },
+    { day: t.announcements.sunday, time: t.announcements.closed, label: t.announcements.weeklyOff },
+  ];
+
+  const announcements = [
+    {
+      icon: Sparkles,
+      color: "text-tiu-saffron",
+      title: t.announcements.expressTitle,
+      body: t.announcements.expressBody,
+    },
+    {
+      icon: AlertTriangle,
+      color: "text-amber-300",
+      title: t.announcements.slotCapsTitle,
+      body: t.announcements.slotCapsBody,
+    },
+  ];
+
   return (
     <section
-      aria-label="Opening hours and announcements"
+      aria-label={`${t.announcements.openingHours} & ${t.announcements.announcements}`}
       className="py-16 px-6 sm:px-8 lg:px-12"
     >
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 sm:p-10 shadow-sm">
           <div className="flex items-center gap-3 mb-6">
-            <Clock className="h-6 w-6 text-tiu-navy" aria-hidden="true" />
-            <h2 className="text-xl font-bold text-slate-900">Opening Hours</h2>
+            <Clock className="h-6 w-6 text-tiu-navy shrink-0" aria-hidden="true" />
+            <h2 className="text-xl font-bold text-slate-900">
+              {t.announcements.openingHours}
+            </h2>
           </div>
           <div className="space-y-4">
-            {HOURS.map((h) => (
+            {hours.map((h) => (
               <div
                 key={h.day}
                 className="flex flex-wrap items-center justify-between gap-2 py-3 border-b border-slate-100 last:border-none"
@@ -56,11 +61,11 @@ export function AnnouncementsBar() {
 
         <div className="rounded-2xl border border-slate-200 bg-tiu-navy p-8 sm:p-10 shadow-sm text-white">
           <div className="flex items-center gap-3 mb-6">
-            <Flame className="h-6 w-6 text-tiu-saffron" aria-hidden="true" />
-            <h2 className="text-xl font-bold">Announcements</h2>
+            <Flame className="h-6 w-6 text-tiu-saffron shrink-0" aria-hidden="true" />
+            <h2 className="text-xl font-bold">{t.announcements.announcements}</h2>
           </div>
           <div className="space-y-5">
-            {ANNOUNCEMENTS.map((a, idx) => {
+            {announcements.map((a, idx) => {
               const Icon = a.icon;
               return (
                 <div key={idx} className="flex items-start gap-3">
@@ -84,8 +89,8 @@ export function AnnouncementsBar() {
               href="/admin"
               className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-tiu-saffron hover:text-amber-300 transition-colors"
             >
-              Manage Canteen
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {t.announcements.manageCanteen}
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
         </div>

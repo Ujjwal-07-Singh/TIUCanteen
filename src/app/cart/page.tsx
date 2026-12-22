@@ -17,6 +17,7 @@ import {
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { useCart } from "@/components/CartContext";
 import { CrowdMeter } from "@/components/CrowdMeter";
+import { useLanguage } from "@/components/LanguageContext";
 import { SlotPicker } from "@/components/SlotPicker";
 import { SplitBillPanel } from "@/components/SplitBillPanel";
 import {
@@ -30,6 +31,7 @@ import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
 
 export default function CartPage() {
   const router = useRouter();
+  const { locale, t } = useLanguage();
   const { data, loading } = useCanteenStream();
   const {
     cart,
@@ -146,6 +148,7 @@ export default function CartPage() {
       cardLast4,
       splitEnabled,
       splitMembers,
+      locale,
     });
     if (validationError) {
       setErrorMessage(validationError);
@@ -212,9 +215,7 @@ export default function CartPage() {
       clearCart();
       router.push(`/orders/${payload.order.id}`);
     } catch {
-      setErrorMessage(
-        "Network hiccup on campus Wi-Fi. Tap Confirm again — your order won't duplicate."
-      );
+      setErrorMessage(t.cart.networkHiccup);
     } finally {
       setSubmitting(false);
     }
@@ -226,14 +227,17 @@ export default function CartPage() {
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-tiu-blue hover:underline"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Menu
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.cart.backToMenu}
           </Link>
           <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
-            Pre-Order &amp; Break Slot Reservation
+            {t.cart.pageTitle}
           </h1>
+          <p className="text-xs text-slate-600 sm:text-sm">
+            {t.cart.pageSubtitle}
+          </p>
         </div>
 
         {data?.crowd && <CrowdMeter crowd={data.crowd} compact />}
@@ -241,19 +245,18 @@ export default function CartPage() {
 
       {cart.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-          <ShoppingBag className="mx-auto h-10 w-10 text-slate-400" />
+          <ShoppingBag className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
           <h2 className="mt-3 text-lg font-bold text-slate-900">
-            Your pre-order tray is empty
+            {t.cart.pageEmptyTitle}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Add items from the menu to reserve a break-time pickup slot and skip
-            the counter line.
+            {t.cart.pageEmptyHint}
           </p>
           <Link
             href="/"
             className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-tiu-navy px-5 text-sm font-bold text-white hover:bg-tiu-blue"
           >
-            Browse Menu &amp; Prices
+            {t.cart.browseMenuAndPrices}
           </Link>
         </div>
       ) : (
@@ -267,22 +270,22 @@ export default function CartPage() {
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-slate-900">
-                  Selected Items ({totalItems})
+                  {t.cart.selectedItems(totalItems)}
                 </h2>
                 <div className="flex items-center gap-2">
                   {isAllQuickGrab && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
-                      <Zap className="h-3.5 w-3.5" />
-                      Express Quick-Grab Lane
+                      <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.cart.expressQuickGrabLane}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={clearCart}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
+                    className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Clear
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.cart.clear}
                   </button>
                 </div>
               </div>
@@ -293,11 +296,8 @@ export default function CartPage() {
                   className="mb-4 rounded-2xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-950"
                 >
                   <div className="flex items-start gap-2 font-bold text-rose-900">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                    <span>
-                      Some items became unavailable while in your tray. Remove or
-                      adjust quantities before placing your order.
-                    </span>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                    <span>{t.cart.availabilityChangedLong}</span>
                   </div>
                   <ul className="mt-3 space-y-2">
                     {unavailableEntries.map(
@@ -310,10 +310,10 @@ export default function CartPage() {
                             <div className="font-bold text-slate-900">
                               {entry.name}
                             </div>
-                            <div className="text-[11px] font-semibold text-rose-700">
+                            <div className="text-xs font-semibold text-rose-700">
                               {reason === "sold_out"
-                                ? "Currently Sold Out — unavailable for checkout"
-                                : `Only ${availableStock} left in stock (tray has ${entry.quantity})`}
+                                ? t.cart.currentlySoldOut
+                                : t.cart.onlyLeft(availableStock, entry.quantity)}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
@@ -325,7 +325,7 @@ export default function CartPage() {
                                 }
                                 className="min-h-[44px] rounded-lg bg-amber-100 px-3 text-xs font-bold text-amber-950 hover:bg-amber-200"
                               >
-                                Set to {availableStock}
+                                {t.cart.setTo(availableStock)}
                               </button>
                             )}
                             <button
@@ -333,7 +333,7 @@ export default function CartPage() {
                               onClick={() => setQuantity(entry.menuItemId, 0)}
                               className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-xs font-bold text-white hover:bg-rose-800"
                             >
-                              Remove
+                              {t.cart.remove}
                             </button>
                           </div>
                         </li>
@@ -370,8 +370,8 @@ export default function CartPage() {
                             {entry.name}
                           </span>
                           {entry.isQuickGrab && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                              Quick-Grab
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-900">
+                              {t.cart.expressLane}
                             </span>
                           )}
                           {liveItem && (
@@ -382,15 +382,15 @@ export default function CartPage() {
                             />
                           )}
                           {overStock && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                              Exceeds stock ({liveItem?.dailyStock} left)
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-900">
+                              {t.cart.exceedsStock(liveItem?.dailyStock ?? 0)}
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-slate-500">
-                          {formatPricePaise(unitPrice)} each
+                        <div className="text-xs text-slate-600">
+                          {formatPricePaise(unitPrice)} {t.cart.each}
                           {availability?.isLimited &&
-                            ` • Hurry, only ${availability.remainingStock} left`}
+                            ` • ${t.card.hurryLeft(availability.remainingStock)}`}
                         </div>
                       </div>
 
@@ -460,7 +460,7 @@ export default function CartPage() {
           <div className="space-y-4 lg:col-span-4">
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="text-base font-bold text-slate-900">
-                Student Pickup Pass Details
+                {t.cart.studentPickupDetails}
               </h2>
 
               <div className="mt-4 space-y-3">
@@ -469,22 +469,20 @@ export default function CartPage() {
                     htmlFor="studentName"
                     className="mb-1 block text-xs font-bold text-slate-700"
                   >
-                    Student Name
+                    {t.cart.studentNameLabel}
                   </label>
                   <input
                     id="studentName"
                     type="text"
                     required
                     minLength={2}
-                    aria-invalid={
-                      Boolean(errorMessage?.toLowerCase().includes("name"))
-                    }
+                    aria-invalid={errorMessage === t.validation.nameMin}
                     aria-describedby={
                       errorMessage ? "cart-checkout-error" : undefined
                     }
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="e.g. Ananya Mukherjee"
+                    placeholder={t.cart.namePlaceholder}
                     className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                   />
                 </div>
@@ -494,22 +492,20 @@ export default function CartPage() {
                     htmlFor="studentId"
                     className="mb-1 block text-xs font-bold text-slate-700"
                   >
-                    TIU Student ID / Roll No.
+                    {t.cart.studentIdLabel}
                   </label>
                   <input
                     id="studentId"
                     type="text"
                     required
                     minLength={3}
-                    aria-invalid={
-                      Boolean(errorMessage?.toLowerCase().includes("student id"))
-                    }
+                    aria-invalid={errorMessage === t.validation.idMin}
                     aria-describedby={
                       errorMessage ? "cart-checkout-error" : undefined
                     }
                     value={rollInput}
                     onChange={(e) => setRollInput(e.target.value)}
-                    placeholder="e.g. TIU24CSE108"
+                    placeholder={t.cart.idPlaceholder}
                     className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm uppercase text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                   />
                 </div>
@@ -519,7 +515,7 @@ export default function CartPage() {
                     id="cart-payment-mode-label"
                     className="mb-1.5 block text-xs font-bold text-slate-700"
                   >
-                    Payment Mode
+                    {t.cart.paymentMode}
                   </span>
                   <div
                     role="group"
@@ -528,19 +524,10 @@ export default function CartPage() {
                   >
                     {(
                       [
-                        {
-                          id: "card",
-                          label: "💳 Debit / Credit Card (Self-Pay)",
-                        },
-                        {
-                          id: "campus_wallet",
-                          label: "TIU Campus Wallet (Instant)",
-                        },
-                        { id: "upi", label: "UPI / GPay / PhonePe" },
-                        {
-                          id: "counter_pay",
-                          label: "Pay at Express Counter",
-                        },
+                        { id: "card", label: t.cart.cardLong },
+                        { id: "campus_wallet", label: t.cart.walletLong },
+                        { id: "upi", label: t.cart.upiLong },
+                        { id: "counter_pay", label: t.cart.counterLong },
                       ] as const
                     ).map((pm) => (
                       <button
@@ -555,11 +542,11 @@ export default function CartPage() {
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4" aria-hidden="true" />
+                          <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
                           {pm.label}
                         </span>
                         {paymentMethod === pm.id && (
-                          <CheckCircle2 className="h-4 w-4 text-tiu-navy" aria-hidden="true" />
+                          <CheckCircle2 className="h-4 w-4 text-tiu-navy shrink-0" aria-hidden="true" />
                         )}
                       </button>
                     ))}
@@ -571,16 +558,14 @@ export default function CartPage() {
                         htmlFor="cart-card-last4"
                         className="font-bold text-slate-700"
                       >
-                        Card Ending In
+                        {t.cart.cardEndingIn}
                       </label>
                       <input
                         id="cart-card-last4"
                         type="text"
                         inputMode="numeric"
                         maxLength={4}
-                        aria-invalid={
-                          Boolean(errorMessage?.toLowerCase().includes("digits"))
-                        }
+                        aria-invalid={errorMessage === t.validation.cardDigits}
                         value={cardLast4}
                         onChange={(e) =>
                           setCardLast4(
@@ -596,15 +581,17 @@ export default function CartPage() {
 
               <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm">
                 <div className="flex justify-between text-slate-600">
-                  <span>Items Total</span>
+                  <span>{t.cart.itemsTotal}</span>
                   <span>{formatPricePaise(liveTotalPaise)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Queue Handling Fee</span>
-                  <span className="font-semibold text-emerald-800">FREE</span>
+                  <span>{t.cart.queueFee}</span>
+                  <span className="font-semibold text-emerald-800">
+                    {t.cart.free}
+                  </span>
                 </div>
                 <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold text-slate-900">
-                  <span>Total Payable</span>
+                  <span>{t.cart.totalPayable}</span>
                   <span>{formatPricePaise(liveTotalPaise)}</span>
                 </div>
               </div>
@@ -615,10 +602,10 @@ export default function CartPage() {
                   className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950"
                 >
                   {!liveDataLoaded
-                    ? "Syncing live break slots and item stock..."
+                    ? t.cart.syncingSlots
                     : !hasValidSlot
-                      ? "All break slots are currently full or paused. Please wait for the next slot to open."
-                      : "One or more items in your tray are sold out or exceed remaining stock. Adjust quantities to continue."}
+                      ? t.cart.allSlotsFull
+                      : t.cart.unavailableInTray}
                 </div>
               )}
 
@@ -642,7 +629,7 @@ export default function CartPage() {
                       }}
                       className="mt-2 min-h-[40px] rounded-lg bg-rose-900 px-3 py-1.5 font-bold text-white"
                     >
-                      Switch to {suggestedSlot.label}
+                      {t.cart.switchToSlot(suggestedSlot.label)}
                     </button>
                   )}
                 </div>
@@ -656,8 +643,8 @@ export default function CartPage() {
                 className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-tiu-saffron px-4 text-sm font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 disabled:opacity-60"
               >
                 {submitting
-                  ? "Reserving Slot & Token..."
-                  : `Confirm Pre-Order • ${formatPricePaise(liveTotalPaise)}`}
+                  ? t.cart.reserving
+                  : `${t.cart.confirmPreOrder} • ${formatPricePaise(liveTotalPaise)}`}
               </button>
             </section>
           </div>

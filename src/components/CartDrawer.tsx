@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { useCart } from "@/components/CartContext";
+import { useLanguage } from "@/components/LanguageContext";
 import { SplitBillPanel } from "@/components/SplitBillPanel";
 import {
   findCartAvailabilityIssues,
@@ -29,6 +30,7 @@ import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
 
 export function CartDrawer() {
   const router = useRouter();
+  const { locale, t } = useLanguage();
   const {
     cart,
     totalItems,
@@ -170,6 +172,7 @@ export function CartDrawer() {
       cardLast4,
       splitEnabled,
       splitMembers,
+      locale,
     });
     if (validationError) {
       setErrorMessage(validationError);
@@ -238,9 +241,7 @@ export function CartDrawer() {
       closeDrawer();
       router.push(`/orders/${payload.order.id}`);
     } catch {
-      setErrorMessage(
-        "Network hiccup on campus Wi-Fi. Tap Confirm again — your order won't duplicate."
-      );
+      setErrorMessage(t.cart.networkHiccup);
     } finally {
       setSubmitting(false);
     }
@@ -261,23 +262,23 @@ export function CartDrawer() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-tiu-navy px-5 py-4 text-white">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-tiu-saffron" aria-hidden="true" />
+            <ShoppingBag className="h-5 w-5 text-tiu-saffron shrink-0" aria-hidden="true" />
             <div>
               <h2
                 id="cart-drawer-title"
                 className="text-base font-extrabold leading-tight"
               >
-                Quick Pre-Order Tray ({totalItems})
+                {t.cart.drawerTitle(totalItems)}
               </h2>
               <p className="text-xs text-slate-200">
-                Reserve a break slot &amp; get your token instantly
+                {t.cart.drawerSubtitle}
               </p>
             </div>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
-            aria-label="Close pre-order tray"
+            aria-label={t.cart.closeDrawerAria}
             onClick={closeDrawer}
             className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
           >
@@ -289,18 +290,17 @@ export function CartDrawer() {
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
             <ShoppingBag className="h-12 w-12 text-slate-400" aria-hidden="true" />
             <h3 className="mt-3 text-base font-bold text-slate-900">
-              Your tray is empty
+              {t.cart.emptyTitle}
             </h3>
             <p className="mt-1 text-sm text-slate-600">
-              Tap <strong>Add to Cart</strong> on any menu item to reserve a break
-              pickup slot.
+              {t.cart.drawerEmptyHint}
             </p>
             <button
               type="button"
               onClick={closeDrawer}
               className="mt-4 min-h-[44px] rounded-xl bg-tiu-navy px-5 text-xs font-bold text-white"
             >
-              Browse Menu
+              {t.cart.browseMenu}
             </button>
           </div>
         ) : (
@@ -316,10 +316,8 @@ export function CartDrawer() {
                   className="rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-950"
                 >
                   <div className="flex items-start gap-2 font-bold text-rose-900">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                    <span>
-                      Availability changed while items were in your tray
-                    </span>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                    <span>{t.cart.availabilityChanged}</span>
                   </div>
                   <ul className="mt-2 space-y-2">
                     {unavailableEntries.map(
@@ -332,10 +330,10 @@ export function CartDrawer() {
                             <div className="truncate font-bold text-slate-900">
                               {entry.name}
                             </div>
-                            <div className="text-[11px] font-semibold text-rose-700">
+                            <div className="text-xs font-semibold text-rose-700">
                               {reason === "sold_out"
-                                ? "Marked Sold Out by canteen staff"
-                                : `Only ${availableStock} left (you have ${entry.quantity})`}
+                                ? t.cart.markedSoldOut
+                                : t.cart.onlyLeft(availableStock, entry.quantity)}
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -347,7 +345,7 @@ export function CartDrawer() {
                                 }
                                 className="min-h-[40px] rounded-lg bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950 hover:bg-amber-200"
                               >
-                                Set to {availableStock}
+                                {t.cart.setTo(availableStock)}
                               </button>
                             )}
                             <button
@@ -355,7 +353,7 @@ export function CartDrawer() {
                               onClick={() => setQuantity(entry.menuItemId, 0)}
                               className="min-h-[40px] rounded-lg bg-rose-700 px-3 py-1 text-xs font-bold text-white hover:bg-rose-800"
                             >
-                              Remove
+                              {t.cart.remove}
                             </button>
                           </div>
                         </li>
@@ -368,14 +366,14 @@ export function CartDrawer() {
               {/* Items */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                    Items
+                  <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                    {t.cart.selectedItems(totalItems)}
                   </span>
                   <div className="flex items-center gap-2">
                     {isAllQuickGrab && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                        <Zap className="h-3 w-3" />
-                        Express Lane
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                        <Zap className="h-3 w-3" aria-hidden="true" />
+                        {t.cart.expressLane}
                       </span>
                     )}
                     <button
@@ -383,8 +381,8 @@ export function CartDrawer() {
                       onClick={clearCart}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Clear
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.cart.clear}
                     </button>
                   </div>
                 </div>
@@ -418,10 +416,10 @@ export function CartDrawer() {
                               />
                             )}
                           </div>
-                          <div className="text-xs text-slate-500">
-                            {formatPricePaise(unitPrice)} each
+                          <div className="text-xs text-slate-600">
+                            {formatPricePaise(unitPrice)} {t.cart.each}
                             {availability?.isLimited &&
-                              ` • Only ${availability.remainingStock} left`}
+                              ` • ${t.card.hurryLeft(availability.remainingStock)}`}
                           </div>
                         </div>
 
@@ -466,22 +464,22 @@ export function CartDrawer() {
               {/* Compact Slot Selector */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <Clock className="h-3.5 w-3.5 text-tiu-blue" />
-                    Break Pickup Window
+                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
+                    <Clock className="h-3.5 w-3.5 text-tiu-blue" aria-hidden="true" />
+                    {t.cart.breakPickupWindow}
                   </span>
                   <Link
                     href="/cart"
                     onClick={closeDrawer}
-                    className="text-[11px] font-bold text-tiu-blue hover:underline"
+                    className="text-xs font-bold text-tiu-blue hover:underline"
                   >
-                    Full View →
+                    {t.cart.fullView}
                   </Link>
                 </div>
 
                 <div
                   role="group"
-                  aria-label="Break pickup window"
+                  aria-label={t.cart.breakPickupWindow}
                   className="grid grid-cols-2 gap-2"
                 >
                   {slots.map((slot) => {
@@ -509,9 +507,9 @@ export function CartDrawer() {
                         <div className="mt-0.5 text-xs font-semibold">
                           {full
                             ? slot.isActive
-                              ? "FULL"
-                              : "Paused"
-                            : `${left} open`}
+                              ? t.cart.fullLabel
+                              : t.cart.pausedLabel
+                            : `${left} ${t.cart.openSuffix}`}
                         </div>
                       </button>
                     );
@@ -522,29 +520,27 @@ export function CartDrawer() {
               {/* Student Details */}
               <div className="space-y-2.5">
                 <span className="block text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Student Pass Info
+                  {t.cart.studentPassInfo}
                 </span>
                 <div>
                   <label
                     htmlFor="drawer-student-name"
                     className="mb-1 block text-xs font-bold text-slate-700"
                   >
-                    Full Name
+                    {t.cart.fullNameLabel}
                   </label>
                   <input
                     id="drawer-student-name"
                     type="text"
                     required
                     minLength={2}
-                    aria-invalid={
-                      Boolean(errorMessage?.toLowerCase().includes("name"))
-                    }
+                    aria-invalid={errorMessage === t.validation.nameMin}
                     aria-describedby={
                       errorMessage ? "drawer-checkout-error" : undefined
                     }
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="e.g. Ananya Roy"
+                    placeholder={t.cart.namePlaceholder}
                     className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                   />
                 </div>
@@ -553,37 +549,35 @@ export function CartDrawer() {
                     htmlFor="drawer-student-id"
                     className="mb-1 block text-xs font-bold text-slate-700"
                   >
-                    TIU Student ID / Roll No.
+                    {t.cart.studentIdLabel}
                   </label>
                   <input
                     id="drawer-student-id"
                     type="text"
                     required
                     minLength={3}
-                    aria-invalid={
-                      Boolean(errorMessage?.toLowerCase().includes("student id"))
-                    }
+                    aria-invalid={errorMessage === t.validation.idMin}
                     aria-describedby={
                       errorMessage ? "drawer-checkout-error" : undefined
                     }
                     value={rollInput}
                     onChange={(e) => setRollInput(e.target.value)}
-                    placeholder="e.g. TIU24CSE108"
+                    placeholder={t.cart.idPlaceholder}
                     className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm uppercase text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                   />
                 </div>
 
                 <div
                   role="group"
-                  aria-label="Payment method"
+                  aria-label={t.cart.paymentMode}
                   className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
                 >
                   {(
                     [
-                      { id: "card", label: "💳 Card" },
-                      { id: "campus_wallet", label: "Wallet" },
-                      { id: "upi", label: "UPI" },
-                      { id: "counter_pay", label: "Counter" },
+                      { id: "card", label: t.cart.cardShort },
+                      { id: "campus_wallet", label: t.cart.walletShort },
+                      { id: "upi", label: t.cart.upiShort },
+                      { id: "counter_pay", label: t.cart.counterShort },
                     ] as const
                   ).map((pm) => (
                     <button
@@ -591,16 +585,16 @@ export function CartDrawer() {
                       type="button"
                       aria-pressed={paymentMethod === pm.id}
                       onClick={() => setPaymentMethod(pm.id)}
-                      className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border text-xs font-bold ${
+                      className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-bold ${
                         paymentMethod === pm.id
                           ? "border-tiu-navy bg-tiu-navy text-white"
                           : "border-slate-300 bg-white text-slate-800"
                       }`}
                     >
                       {paymentMethod === pm.id ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       ) : (
-                        <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                        <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       )}
                       {pm.label}
                     </button>
@@ -613,16 +607,14 @@ export function CartDrawer() {
                       htmlFor="drawer-card-last4"
                       className="font-bold text-slate-700"
                     >
-                      Card Ending In
+                      {t.cart.cardEndingIn}
                     </label>
                     <input
                       id="drawer-card-last4"
                       type="text"
                       inputMode="numeric"
                       maxLength={4}
-                      aria-invalid={
-                        Boolean(errorMessage?.toLowerCase().includes("digits"))
-                      }
+                      aria-invalid={errorMessage === t.validation.cardDigits}
                       value={cardLast4}
                       onChange={(e) =>
                         setCardLast4(
@@ -648,10 +640,10 @@ export function CartDrawer() {
                   className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950"
                 >
                   {!liveDataLoaded
-                    ? "Syncing live break slots and stock..."
+                    ? t.cart.syncingSlots
                     : !hasValidSlot
-                      ? "All break slots are currently full or paused."
-                      : "Some items in your tray are sold out or exceed stock."}
+                      ? t.cart.allSlotsFull
+                      : t.cart.unavailableInTray}
                 </div>
               )}
 
@@ -675,7 +667,7 @@ export function CartDrawer() {
                       }}
                       className="mt-2 min-h-[40px] rounded-lg bg-rose-900 px-3 py-1 text-xs font-bold text-white"
                     >
-                      Switch to {suggestedSlot.label}
+                      {t.cart.switchToSlot(suggestedSlot.label)}
                     </button>
                   )}
                 </div>
@@ -692,8 +684,8 @@ export function CartDrawer() {
                 className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-tiu-saffron px-4 text-sm font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 disabled:opacity-60"
               >
                 {submitting
-                  ? "Reserving Slot & Token..."
-                  : `Confirm Pre-Order • ${formatPricePaise(liveTotalPaise)}`}
+                  ? t.cart.reserving
+                  : `${t.cart.confirmPreOrder} • ${formatPricePaise(liveTotalPaise)}`}
               </button>
             </div>
           </form>

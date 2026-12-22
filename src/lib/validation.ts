@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getDictionary, type Locale } from "@/lib/i18n";
 import { TIME_24H_REGEX } from "@/lib/slots";
 
 export const OrderItemInputSchema = z.object({
@@ -148,17 +149,19 @@ export function validateCheckoutSubmission(params: {
     paymentMethod: string;
     cardLast4?: string;
   }>;
+  locale?: Locale;
 }): string | null {
+  const msgs = getDictionary(params.locale ?? "en").validation;
   if (params.studentName.trim().length < 2) {
-    return "Please enter your full name (at least 2 characters).";
+    return msgs.nameMin;
   }
   if (params.studentId.trim().length < 3) {
-    return "Please enter your TIU Student ID / Roll number (at least 3 characters).";
+    return msgs.idMin;
   }
   if (!params.splitEnabled && params.paymentMethod === "card") {
     const digits = (params.cardLast4 ?? "").trim();
     if (digits.length > 0 && !/^\d{4}$/.test(digits)) {
-      return "Enter all 4 digits for the card ending number (or leave blank).";
+      return msgs.cardDigits;
     }
   }
   if (params.splitEnabled) {
@@ -166,7 +169,7 @@ export function validateCheckoutSubmission(params: {
       if (member.paymentMethod === "card") {
         const digits = (member.cardLast4 ?? "").trim();
         if (digits.length > 0 && !/^\d{4}$/.test(digits)) {
-          return `Enter all 4 digits for ${member.name.trim() || "student"}'s card last-4.`;
+          return msgs.splitCardDigits(member.name.trim() || "student");
         }
       }
     }

@@ -12,6 +12,7 @@ import {
   Soup,
   Utensils,
 } from "lucide-react";
+import { useLanguage } from "@/components/LanguageContext";
 import type { BrowseCategoryId, BrowseCategoryMeta } from "@/lib/menu-filter";
 
 const CATEGORY_ICONS: Record<BrowseCategoryId, typeof LayoutGrid> = {
@@ -38,15 +39,17 @@ export function CategoryCards({
   selectedCategory: BrowseCategoryId;
   onSelect: (categoryId: BrowseCategoryId) => void;
 }) {
+  const { t } = useLanguage();
+
   return (
-    <section aria-label="Browse by Food Category" className="space-y-2.5">
+    <section aria-label={t.categories.heading} className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
-            Browse by Food Category
+            {t.categories.heading}
           </h2>
           <p className="text-sm text-slate-600">
-            Tap any category to filter the menu instantly
+            {t.categories.subtitle}
           </p>
         </div>
 
@@ -56,7 +59,7 @@ export function CategoryCards({
             onClick={() => onSelect("ALL")}
             className="min-h-[44px] rounded-lg bg-slate-100 px-3 text-xs font-bold text-tiu-blue hover:bg-slate-200"
           >
-            Reset to All Items
+            {t.categories.resetAll}
           </button>
         )}
       </div>
@@ -65,6 +68,8 @@ export function CategoryCards({
         {categories.map((cat) => {
           const Icon = CATEGORY_ICONS[cat.id];
           const isActive = selectedCategory === cat.id;
+          const localizedLabel =
+            t.categories.browseLabels[cat.id] ?? cat.label;
 
           return (
             <button
@@ -82,7 +87,7 @@ export function CategoryCards({
               <div className="relative h-20 w-full overflow-hidden bg-slate-100 sm:h-20">
                 <Image
                   src={cat.imageUrl}
-                  alt={`${cat.label} food category preview`}
+                  alt={localizedLabel}
                   fill
                   sizes="(max-width: 640px) 140px, 160px"
                   className="object-cover transition duration-300 group-hover:scale-105"
@@ -119,14 +124,15 @@ export function CategoryCards({
               {/* Label & Count */}
               <div className="flex flex-1 flex-col justify-between p-2.5">
                 <div className="text-xs font-extrabold leading-tight">
-                  {cat.label}
+                  {localizedLabel}
                 </div>
                 <div
                   className={`mt-1 text-xs font-semibold ${
                     isActive ? "text-slate-100" : "text-slate-600"
                   }`}
                 >
-                  {cat.count} {cat.count === 1 ? "item" : "items"}
+                  {cat.count}{" "}
+                  {cat.count === 1 ? t.home.itemSingular : t.home.itemPlural}
                 </div>
               </div>
             </button>

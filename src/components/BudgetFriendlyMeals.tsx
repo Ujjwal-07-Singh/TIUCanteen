@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { IndianRupee, Wallet } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import { useLanguage } from "@/components/LanguageContext";
 import { MenuCard } from "@/components/MenuCard";
 import { filterMenuItems } from "@/lib/menu-filter";
 import type { MenuItem, MenuSection } from "@/types/canteen";
@@ -23,6 +24,7 @@ export function BudgetFriendlyMeals({
   priceLimits?: readonly number[];
 }) {
   const { cart, addItem, decrementItem } = useCart();
+  const { t } = useLanguage();
   const [maxPriceRupees, setMaxPriceRupees] = useState<number>(
     priceLimits[priceLimits.length - 1] ?? 100
   );
@@ -64,7 +66,7 @@ export function BudgetFriendlyMeals({
   return (
     <section
       id="budget-meals"
-      aria-label="Budget-Friendly Meals"
+      aria-label={t.budget.heading}
       className="bg-emerald-50/50 py-10 px-6 sm:px-8 lg:px-12 border-y border-emerald-100"
     >
       <div className="mx-auto max-w-6xl space-y-5">
@@ -72,14 +74,13 @@ export function BudgetFriendlyMeals({
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
               <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              Student Wallet Saver
+              {t.budget.badge}
             </span>
             <h2 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              Budget-Friendly Meals
+              {t.budget.heading}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Real campus items priced under ₹{maxPriceRupees} — updates
-              instantly when prices or stock change.
+              {t.budget.subtitle(maxPriceRupees)}
             </p>
           </div>
 
@@ -103,7 +104,7 @@ export function BudgetFriendlyMeals({
                   }`}
                 >
                   <IndianRupee className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Under ₹{limit}</span>
+                  <span>{t.budget.underLimit(limit)}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-xs ${
                       active
@@ -123,15 +124,15 @@ export function BudgetFriendlyMeals({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
-            aria-label="Filter affordable meals by type"
+            aria-label={t.budget.heading}
             className="flex flex-wrap items-center gap-1.5"
           >
             {(
               [
-                { id: "ALL", label: "All Affordable" },
-                { id: "food", label: "Meals & Snacks" },
-                { id: "quick_grab", label: "⚡ Quick-Grab" },
-                { id: "beverage", label: "Drinks & Tea" },
+                { id: "ALL", label: t.budget.allAffordable },
+                { id: "food", label: t.budget.mealsSnacks },
+                { id: "quick_grab", label: t.budget.quickGrab },
+                { id: "beverage", label: t.budget.drinksTea },
               ] as const
             ).map((tab) => (
               <button
@@ -163,13 +164,13 @@ export function BudgetFriendlyMeals({
                 : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
             }`}
           >
-            Available Now Only
+            {t.budget.availableNowOnly}
           </button>
         </div>
 
         {visibleItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-8 text-center text-sm text-slate-600">
-            No items match under ₹{maxPriceRupees} for this filter.{" "}
+            {t.budget.noMatch(maxPriceRupees)}{" "}
             <button
               type="button"
               onClick={() => {
@@ -179,7 +180,7 @@ export function BudgetFriendlyMeals({
               }}
               className="ml-1 font-bold text-tiu-blue underline"
             >
-              Show all under ₹{priceLimits[priceLimits.length - 1] ?? 100}
+              {t.budget.showAllUnder(priceLimits[priceLimits.length - 1] ?? 100)}
             </button>
           </div>
         ) : (
@@ -201,11 +202,11 @@ export function BudgetFriendlyMeals({
                 <button
                   type="button"
                   onClick={() => setShowAll((v) => !v)}
-                  className="min-h-[40px] rounded-xl border border-emerald-300 bg-white px-5 text-xs font-extrabold text-emerald-900 shadow-sm transition hover:bg-emerald-100"
+                  className="min-h-[44px] rounded-xl border border-emerald-300 bg-white px-5 text-xs font-extrabold text-emerald-900 shadow-sm transition hover:bg-emerald-100"
                 >
                   {showAll
-                    ? "Show Fewer Budget Picks"
-                    : `View All ${budgetItems.length} Items Under ₹${maxPriceRupees}`}
+                    ? t.budget.showFewer
+                    : t.budget.viewAllUnder(budgetItems.length, maxPriceRupees)}
                 </button>
               </div>
             )}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Ban, Check, Minus, Plus, ShoppingCart } from "lucide-react";
+import { useLanguage } from "@/components/LanguageContext";
 import { getItemAvailability } from "@/lib/availability";
 import type { MenuItem } from "@/types/canteen";
 
@@ -24,6 +25,7 @@ export function CardCartControl({
   onDecrement,
   compact = false,
 }: CardCartControlProps) {
+  const { t } = useLanguage();
   const availability = getItemAvailability(item);
   const soldOut = !availability.canOrder;
   const atMaxStock = quantity >= availability.remainingStock;
@@ -49,7 +51,7 @@ export function CardCartControl({
     if (soldOut || atMaxStock) return;
     const wasEmpty = quantity === 0;
     onAdd();
-    triggerFeedback(wasEmpty ? "Added to cart" : "+1 added");
+    triggerFeedback(wasEmpty ? t.card.addedToCart : t.card.addedOne);
   }
 
   const buttonHeight = compact ? "min-h-[40px]" : "min-h-[44px]";
@@ -61,11 +63,11 @@ export function CardCartControl({
         type="button"
         disabled
         aria-disabled="true"
-        aria-label={`${item.name} is sold out`}
-        className={`inline-flex ${buttonHeight} shrink-0 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-200 px-3.5 text-xs font-bold text-slate-500`}
+        aria-label={`${item.name} — ${t.card.soldOut}`}
+        className={`inline-flex ${buttonHeight} shrink-0 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-200 px-3.5 text-xs font-bold text-slate-600`}
       >
         <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Sold Out</span>
+        <span>{t.card.soldOut}</span>
       </button>
     );
   }
@@ -120,7 +122,7 @@ export function CardCartControl({
           className={`inline-flex ${buttonHeight} shrink-0 items-center justify-center gap-1.5 rounded-xl bg-tiu-saffron px-4 text-xs font-extrabold text-tiu-navy shadow-sm transition hover:bg-amber-400 active:scale-[0.97]`}
         >
           <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Add to Cart</span>
+          <span>{t.card.addToCart}</span>
         </button>
       )}
     </div>
