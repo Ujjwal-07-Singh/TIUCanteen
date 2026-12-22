@@ -42,6 +42,7 @@ interface StoredStateV1 {
 }
 
 const STORAGE_KEY = "tiucanteen:state:v1";
+const MAX_ORDER_ITEM_QTY = 20;
 
 const DEFAULT_STATE: StoredStateV1 = {
   version: 1,
@@ -154,12 +155,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, hydrated]);
 
+  useEffect(() => {
+    const activeIds = new Set(state.cart.map((c) => c.menuItemId));
+    setSplitAssignments((prev) => {
+      const keys = Object.keys(prev);
+      if (keys.every((id) => activeIds.has(id))) return prev;
+      const next: Record<string, string> = {};
+      for (const id of keys) {
+        if (activeIds.has(id)) next[id] = prev[id];
+      }
+      return next;
+    });
+  }, [state.cart]);
+
   const addItem = useCallback((item: MenuItem) => {
     if (!item.isAvailable || item.dailyStock <= 0) return;
+    const cap = Math.min(item.dailyStock, MAX_ORDER_ITEM_QTY);
     setState((prev) => {
       const existing = prev.cart.find((c) => c.menuItemId === item.id);
       if (existing) {
-        if (existing.quantity >= item.dailyStock) return prev;
+        if (existing.quantity >= cap) return prev;
         return {
           ...prev,
           cart: prev.cart.map((c) =>
@@ -184,43 +199,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const decrementItem = useCallback((menuItemId: string) => {
-    setState((prev) => {
-      const target = prev.cart.find((c) => c.menuItemId === menuItemId);
-      if (target && target.quantity <= 1) {
-        setSplitAssignments((a) => {
-          if (!(menuItemId in a)) return a;
-          const next = { ...a };
-          delete next[menuItemId];
-          return next;
-        });
-      }
-      return {
-        ...prev,
-        cart: prev.cart
-          .map((c) =>
-            c.menuItemId === menuItemId ? { ...c, quantity: c.quantity - 1 } : c
-          )
-          .filter((c) => c.quantity > 0),
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart
+        .map((c) =>
+          c.menuItemId === menuItemId ? { ...c, quantity: c.quantity - 1 } : c
+        )
+        .filter((c) => c.quantity > 0),
+    }));
   }, []);
 
   const setQuantity = useCallback((menuItemId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setSplitAssignments((a) => {
-        if (!(menuItemId in a)) return a;
-        const next = { ...a };
-        delete next[menuItemId];
-        return next;
-      });
-    }
+    const clamped = Math.min(quantity, MAX_ORDER_ITEM_QTY);
     setState((prev) => ({
       ...prev,
       cart:
-        quantity <= 0
+        clamped <= 0
           ? prev.cart.filter((c) => c.menuItemId !== menuItemId)
           : prev.cart.map((c) =>
-              c.menuItemId === menuItemId ? { ...c, quantity } : c
+              c.menuItemId === menuItemId ? { ...c, quantity: clamped } : c
             ),
     }));
   }, []);
@@ -237,7 +234,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           name: live.name,
           pricePaise: live.pricePaise,
           isQuickGrab: live.isQuickGrab,
-          quantity: Math.min(item.quantity, live.dailyStock),
+          quantity: Math.min(item.quantity, live.dailyStock, MAX_ORDER_ITEM_QTY),
         });
       }
     }

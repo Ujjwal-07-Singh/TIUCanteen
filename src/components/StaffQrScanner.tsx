@@ -167,6 +167,14 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
             if (raw) {
               setQrInput(raw);
               stopCamera();
+              if (!staffPin.trim()) {
+                setResult({
+                  ok: false,
+                  message:
+                    "QR scanned — enter your Authorized Staff PIN and tap Verify & Complete.",
+                });
+                return;
+              }
               void verifyPickup(raw);
             }
           })

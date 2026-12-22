@@ -552,7 +552,7 @@ export default function CartPage() {
                     ))}
                   </div>
 
-                  {paymentMethod === "card" && (
+                  {paymentMethod === "card" && !splitEnabled && (
                     <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
                       <label
                         htmlFor="cart-card-last4"

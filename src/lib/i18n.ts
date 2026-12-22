@@ -321,6 +321,10 @@ const EN_DICT = {
     last4Placeholder: "Last 4",
     paid: "Paid",
     payShare: "Pay Share",
+    equalShort: "Equal",
+    byItemShort: "By Item",
+    paidBadge: "Paid ✓",
+    dueBadge: "Due",
   },
   orders: {
     walletTitle: "My Order Tokens & Pass Wallet",
@@ -332,6 +336,10 @@ const EN_DICT = {
     searching: "Searching...",
     emptyLookupError:
       "Enter your TIU Roll ID (e.g. TIU24CSE042) to search your orders.",
+    soldOutReorder: "Items from that order are currently sold out.",
+    countdownStartsIn: (dur: string) => `Starts in ${dur}`,
+    countdownOpenNow: (dur: string) => `Open now · ${dur} left`,
+    countdownEnded: (dur: string) => `Ended today · next in ${dur}`,
     noSavedTitle: "No saved order tokens yet",
     noSavedHint:
       "Pre-order from the menu or enter your TIU Roll ID above to pull up a live pass.",
@@ -768,6 +776,10 @@ const HI_DICT: TranslationDict = {
     last4Placeholder: "अंतिम 4",
     paid: "भुगतान हुआ",
     payShare: "हिस्सा दें",
+    equalShort: "बराबर",
+    byItemShort: "आइटम अनुसार",
+    paidBadge: "भुगतान ✓",
+    dueBadge: "बाकी",
   },
   orders: {
     walletTitle: "मेरे ऑर्डर टोकन और पास वॉलेट",
@@ -779,6 +791,10 @@ const HI_DICT: TranslationDict = {
     searching: "खोज रहे हैं...",
     emptyLookupError:
       "अपने ऑर्डर खोजने के लिए TIU रोल आईडी (जैसे TIU24CSE042) दर्ज करें।",
+    soldOutReorder: "उस ऑर्डर के आइटम अभी उपलब्ध नहीं हैं।",
+    countdownStartsIn: (dur: string) => `${dur} में शुरू`,
+    countdownOpenNow: (dur: string) => `अभी खुला · ${dur} शेष`,
+    countdownEnded: (dur: string) => `आज समाप्त · अगला ${dur} में`,
     noSavedTitle: "अभी कोई सहेजा गया टोकन नहीं है",
     noSavedHint:
       "मेनू से प्री-ऑर्डर करें या लाइव पास देखने के लिए ऊपर अपनी रोल आईडी दर्ज करें।",
@@ -1213,6 +1229,10 @@ const BN_DICT: TranslationDict = {
     last4Placeholder: "শেষ ৪",
     paid: "পরিশোধিত",
     payShare: "অংশ দিন",
+    equalShort: "সমান",
+    byItemShort: "আইটেম অনুযায়ী",
+    paidBadge: "পরিশোধিত ✓",
+    dueBadge: "বাকি",
   },
   orders: {
     walletTitle: "আমার অর্ডার টোকেন ও পাস ওয়ালেট",
@@ -1224,6 +1244,10 @@ const BN_DICT: TranslationDict = {
     searching: "খোঁজা হচ্ছে...",
     emptyLookupError:
       "অর্ডার খুঁজতে আপনার TIU রোল আইডি (যেমন TIU24CSE042) লিখুন।",
+    soldOutReorder: "ওই অর্ডারের আইটেমগুলো বর্তমানে শেষ হয়ে গেছে।",
+    countdownStartsIn: (dur: string) => `${dur} পরে শুরু`,
+    countdownOpenNow: (dur: string) => `এখন খোলা · ${dur} বাকি`,
+    countdownEnded: (dur: string) => `আজ শেষ · পরবর্তী ${dur} পর`,
     noSavedTitle: "এখনো কোনো সংরক্ষিত টোকেন নেই",
     noSavedHint:
       "মেনু থেকে প্রি-অর্ডার করুন অথবা লাইভ পাস দেখতে উপরে আপনার রোল আইডি লিখুন।",

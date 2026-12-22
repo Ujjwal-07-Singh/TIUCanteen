@@ -39,7 +39,9 @@ export default function AdminPage() {
   const [dietaryTag, setDietaryTag] = useState<DietaryTag>("veg");
   const [isQuickGrab, setIsQuickGrab] = useState(false);
   const [savingItem, setSavingItem] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(
+    null
+  );
   const [busyMenuId, setBusyMenuId] = useState<string | null>(null);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [inventoryQuery, setInventoryQuery] = useState("");
@@ -161,36 +163,76 @@ export default function AdminPage() {
 
   async function handleAddMenuItem(e: React.FormEvent) {
     e.preventDefault();
-    setSavingItem(true);
     setFeedback(null);
+
+    const trimmedName = name.trim();
+    const trimmedDesc = description.trim();
+    const parsedPrice = Number(priceRupees);
+    const parsedPrep = Number(prepTimeMins);
+    const parsedStock = Number(dailyStock);
+
+    if (trimmedName.length < 2) {
+      setFeedback({ ok: false, text: "Item name must be at least 2 characters." });
+      return;
+    }
+    if (trimmedDesc.length < 4) {
+      setFeedback({
+        ok: false,
+        text: "Short description must be at least 4 characters.",
+      });
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 5 || parsedPrice > 2000) {
+      setFeedback({ ok: false, text: "Enter a price between ₹5 and ₹2000." });
+      return;
+    }
+    if (!Number.isInteger(parsedPrep) || parsedPrep < 1 || parsedPrep > 45) {
+      setFeedback({ ok: false, text: "Prep time must be 1–45 minutes." });
+      return;
+    }
+    if (!Number.isInteger(parsedStock) || parsedStock < 1 || parsedStock > 500) {
+      setFeedback({ ok: false, text: "Daily stock must be 1–500 units." });
+      return;
+    }
+
+    setSavingItem(true);
 
     try {
       const res = await fetch("/api/menu", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
-          description: description.trim(),
+          name: trimmedName,
+          description: trimmedDesc,
           category,
-          priceRupees: Number(priceRupees),
-          prepTimeMins: Number(prepTimeMins),
-          dailyStock: Number(dailyStock),
+          priceRupees: parsedPrice,
+          prepTimeMins: parsedPrep,
+          dailyStock: parsedStock,
           dietaryTag,
           isQuickGrab,
         }),
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setFeedback(json.error ?? "Failed to add menu item.");
+        setFeedback({
+          ok: false,
+          text: json.error ?? "Failed to add menu item.",
+        });
         return;
       }
 
       setName("");
       setDescription("");
-      setFeedback("Menu item added with live ₹ price tag!");
+      setFeedback({
+        ok: true,
+        text: "Menu item added with live ₹ price tag!",
+      });
       await refresh();
     } catch {
-      setFeedback("Network error while adding menu item. Please try again.");
+      setFeedback({
+        ok: false,
+        text: "Network error while adding menu item. Please try again.",
+      });
     } finally {
       setSavingItem(false);
     }
@@ -524,6 +566,7 @@ export default function AdminPage() {
         </div>
 
         <form
+          noValidate
           onSubmit={handleAddMenuItem}
           className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
@@ -681,11 +724,15 @@ export default function AdminPage() {
 
           {feedback && (
             <div
-              role="status"
+              role={feedback.ok ? "status" : "alert"}
               aria-live="polite"
-              className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900 sm:col-span-2"
+              className={`rounded-xl border px-3 py-2 text-xs font-bold sm:col-span-2 ${
+                feedback.ok
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  : "border-rose-200 bg-rose-50 text-rose-900"
+              }`}
             >
-              {feedback}
+              {feedback.text}
             </div>
           )}
 

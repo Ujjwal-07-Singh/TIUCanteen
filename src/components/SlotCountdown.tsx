@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Timer } from "lucide-react";
-import { computeSlotCountdown } from "@/lib/slots";
+import { useLanguage } from "@/components/LanguageContext";
+import {
+  computeSlotCountdown,
+  formatCountdownDuration,
+} from "@/lib/slots";
 
 interface SlotCountdownProps {
   slotLabel: string;
@@ -20,6 +24,7 @@ export function SlotCountdown({
   endTime,
   compact = false,
 }: SlotCountdownProps) {
+  const { t } = useLanguage();
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
@@ -36,6 +41,14 @@ export function SlotCountdown({
     startTime && endTime ? { startTime, endTime } : slotLabel;
   const countdown = computeSlotCountdown(target, new Date(nowMs));
   if (!countdown) return null;
+
+  const durationText = formatCountdownDuration(countdown.secondsRemaining);
+  const localizedLabel =
+    countdown.state === "active"
+      ? t.orders.countdownOpenNow(durationText)
+      : countdown.state === "upcoming"
+        ? t.orders.countdownStartsIn(durationText)
+        : t.orders.countdownEnded(durationText);
 
   const tone =
     countdown.state === "active"
@@ -55,7 +68,7 @@ export function SlotCountdown({
         className={compact ? "h-3 w-3 shrink-0" : "h-3.5 w-3.5 shrink-0"}
         aria-hidden="true"
       />
-      <span>{countdown.label}</span>
+      <span>{localizedLabel}</span>
     </span>
   );
 }

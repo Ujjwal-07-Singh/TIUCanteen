@@ -23,8 +23,10 @@ import {
 import { INITIAL_MENU } from "@/lib/seed";
 import { createCanteenStore, SlotFullError, ValidationRuleError } from "@/lib/store";
 import {
+  CreateMenuItemSchema,
   SplitBillInputSchema,
   ToggleMenuAvailabilitySchema,
+  UpdateSlotSchema,
   validateCheckoutSubmission,
 } from "@/lib/validation";
 import type { MenuItem, PickupSlot } from "@/types/canteen";
@@ -1090,5 +1092,87 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
         locale: "bn",
       })
     ).toBe(bn.validation.idMin);
+  });
+
+  it("prevents tokenCode collisions, validates imageUrl/empty slot patches, and keeps addMenuItem IDs unique", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [
+        {
+          id: "ord-high-120",
+          tokenCode: "A-120",
+          studentName: "Prior Student",
+          studentId: "TIU-120",
+          slotId: "s-2",
+          slotLabel: "12:45 – 13:00",
+          status: "pending",
+          isExpress: false,
+          paymentMethod: "upi",
+          totalPaise: 2000,
+          estimatedWaitMins: 2,
+          items: [
+            {
+              id: "oi-1",
+              menuItemId: "m-chai",
+              name: "Masala Chai",
+              quantity: 1,
+              unitPricePaise: 2000,
+              isQuickGrab: true,
+            },
+          ],
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+
+    const nextOrder = store.createOrder({
+      studentName: "New Student",
+      studentId: "TIU-121",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+    expect(nextOrder.tokenCode).toBe("Q-121");
+
+    const badImg = CreateMenuItemSchema.safeParse({
+      name: "Test Dish",
+      description: "Fresh test dish",
+      category: "Desserts",
+      priceRupees: 40,
+      prepTimeMins: 5,
+      isQuickGrab: false,
+      dietaryTag: "veg",
+      dailyStock: 10,
+      imageUrl: "https://unconfigured.example/pic.jpg",
+    });
+    expect(badImg.success).toBe(false);
+
+    expect(UpdateSlotSchema.safeParse({}).success).toBe(false);
+
+    const a = store.addMenuItem({
+      name: "चाय",
+      description: "Hot tea",
+      category: "Beverages & Mocktails",
+      pricePaise: 2000,
+      prepTimeMins: 2,
+      isQuickGrab: true,
+      dietaryTag: "veg",
+      isAvailable: true,
+      dailyStock: 10,
+    });
+    const b = store.addMenuItem({
+      name: "चाय",
+      description: "Hot tea 2",
+      category: "Beverages & Mocktails",
+      pricePaise: 2000,
+      prepTimeMins: 2,
+      isQuickGrab: true,
+      dietaryTag: "veg",
+      isAvailable: true,
+      dailyStock: 10,
+    });
+    expect(a.id).toMatch(/^item-item-/);
+    expect(a.id).not.toBe(b.id);
   });
 });

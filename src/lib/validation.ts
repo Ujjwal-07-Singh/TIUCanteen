@@ -101,7 +101,15 @@ export const CreateMenuItemSchema = z.object({
   isQuickGrab: z.boolean(),
   dietaryTag: z.enum(["veg", "non_veg", "vegan"]),
   dailyStock: z.number().int().min(1).max(500),
-  imageUrl: z.string().trim().min(1).max(300).optional(),
+  imageUrl: z
+    .string()
+    .trim()
+    .regex(
+      /^\/images\/[a-zA-Z0-9/_-]+\.(jpg|jpeg|png|webp)$/,
+      "Image URL must be a valid local /images/ asset path"
+    )
+    .max(300)
+    .optional(),
 });
 
 const SlotTimeString = z
@@ -128,6 +136,9 @@ export const UpdateSlotSchema = z
     endTime: SlotTimeString.optional(),
     maxOrders: z.number().int().min(1).max(200).optional(),
     isActive: z.boolean().optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), {
+    message: "Provide at least one field to update.",
   })
   .refine(
     (data) =>

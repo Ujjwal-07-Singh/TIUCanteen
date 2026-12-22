@@ -295,9 +295,7 @@ export default function OrdersWalletPage() {
                       onClick={() => {
                         setErrorMsg(null);
                         if (!replaceCartWithOrder(order, data?.menu ?? [])) {
-                          setErrorMsg(
-                            "Items from that order are currently sold out."
-                          );
+                          setErrorMsg(t.orders.soldOutReorder);
                           return;
                         }
                         openDrawer();

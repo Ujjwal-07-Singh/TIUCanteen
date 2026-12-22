@@ -138,7 +138,11 @@ export function createCanteenStore(seed?: {
     seed?.orders ?? createInitialOrders()
   ).map((o) => (o.qrToken ? o : { ...o, qrToken: signPickupQrToken(o.id) }));
   const listeners = new Set<StoreListener>();
-  let tokenCounter = 105 + orders.length;
+  let tokenCounter = orders.reduce((max, o) => {
+    const num = Number(o.tokenCode.split("-")[1]);
+    return Number.isFinite(num) ? Math.max(max, num) : max;
+  }, 105);
+  let menuItemSeq = 0;
 
   function buildOverview(): CanteenOverview {
     return {
@@ -465,13 +469,15 @@ export function createCanteenStore(seed?: {
     },
 
     addMenuItem(item: Omit<MenuItem, "id">) {
-      const slug = item.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+      const slug =
+        item.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "") || "item";
+      menuItemSeq += 1;
       const created: MenuItem = {
         ...item,
-        id: `item-${slug}-${Date.now().toString(36)}`,
+        id: `item-${slug}-${Date.now().toString(36)}-${menuItemSeq}`,
       };
       menu.unshift(created);
       notify();

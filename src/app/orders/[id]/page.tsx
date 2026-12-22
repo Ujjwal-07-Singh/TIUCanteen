@@ -302,12 +302,17 @@ export default function OrderTrackerPage() {
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
-                Group Split Bill (
-                {order.splitBill.mode === "equal" ? "Equal" : "By Item"})
+                {t.split.title} (
+                {order.splitBill.mode === "equal"
+                  ? t.split.equalShort
+                  : t.split.byItemShort}
+                )
               </span>
-              <span className="text-xs font-bold text-slate-500">
-                {order.splitBill.shares.filter((s) => s.paid).length}/
-                {order.splitBill.shares.length} paid
+              <span className="text-xs font-bold text-slate-600">
+                {t.split.groupMembers(
+                  order.splitBill.shares.length,
+                  order.splitBill.shares.filter((s) => s.paid).length
+                )}
               </span>
             </div>
             <div className="space-y-1.5">
@@ -320,7 +325,7 @@ export default function OrderTrackerPage() {
                     <span className="font-bold text-slate-900">
                       {share.name}
                     </span>
-                    <span className="ml-2 uppercase text-slate-500">
+                    <span className="ml-2 uppercase text-slate-600">
                       •{" "}
                       {share.paymentMethod === "card"
                         ? `Card •••• ${share.cardLast4 ?? "4242"}`
@@ -338,7 +343,7 @@ export default function OrderTrackerPage() {
                           : "bg-amber-100 text-amber-900"
                       }`}
                     >
-                      {share.paid ? "Paid ✓" : "Due"}
+                      {share.paid ? t.split.paidBadge : t.split.dueBadge}
                     </span>
                   </div>
                 </div>
