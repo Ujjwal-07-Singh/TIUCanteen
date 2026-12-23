@@ -125,6 +125,11 @@ export default function AdminPage() {
       setSlotError("Slot end time must be after start time.");
       return;
     }
+    const parsedCap = Number(newMaxOrders);
+    if (!Number.isInteger(parsedCap) || parsedCap < 1 || parsedCap > 200) {
+      setSlotError("Max orders must be a whole number between 1 and 200.");
+      return;
+    }
     setCreatingSlot(true);
     try {
       const res = await fetch("/api/slots", {
@@ -134,7 +139,7 @@ export default function AdminPage() {
           breakName: newBreakName.trim(),
           startTime: newStartTime,
           endTime: newEndTime,
-          maxOrders: Number(newMaxOrders),
+          maxOrders: parsedCap,
           isActive: true,
         }),
       });
@@ -457,7 +462,10 @@ export default function AdminPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={busySlotId === slot.id || slot.maxOrders <= 5}
+                      disabled={
+                        busySlotId === slot.id ||
+                        slot.maxOrders - 5 < Math.max(1, slot.reservedCount)
+                      }
                       aria-label={`Decrease max orders for ${slot.breakName} by 5`}
                       onClick={() =>
                         void updateSlot(slot.id, {
@@ -536,11 +544,35 @@ export default function AdminPage() {
                       type="button"
                       disabled={busySlotId === slot.id}
                       onClick={async () => {
+                        const trimmedBreak = editBreakName.trim();
+                        const parsedEditCap = Number(editMaxOrders);
+                        if (trimmedBreak.length < 2) {
+                          setSlotError(
+                            "Enter a break name of at least 2 characters."
+                          );
+                          return;
+                        }
+                        if (editEndTime <= editStartTime) {
+                          setSlotError(
+                            "Slot end time must be after start time."
+                          );
+                          return;
+                        }
+                        if (
+                          !Number.isInteger(parsedEditCap) ||
+                          parsedEditCap < Math.max(1, slot.reservedCount) ||
+                          parsedEditCap > 200
+                        ) {
+                          setSlotError(
+                            `Max orders must be between ${Math.max(1, slot.reservedCount)} and 200.`
+                          );
+                          return;
+                        }
                         const ok = await updateSlot(slot.id, {
-                          breakName: editBreakName.trim(),
+                          breakName: trimmedBreak,
                           startTime: editStartTime,
                           endTime: editEndTime,
-                          maxOrders: Number(editMaxOrders),
+                          maxOrders: parsedEditCap,
                         });
                         if (ok) setEditingSlotId(null);
                       }}

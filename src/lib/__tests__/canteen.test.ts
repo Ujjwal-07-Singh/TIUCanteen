@@ -1175,4 +1175,56 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(a.id).toMatch(/^item-item-/);
     expect(a.id).not.toBe(b.id);
   });
+
+  it("excludes paused slots from crowd queue math, sorts batch prep chronologically, and avoids slot ID collisions", () => {
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    // Order placed into later slot s-2 (12:45) first, then earlier slot s-1 (12:30)
+    store.createOrder({
+      studentName: "Late Order",
+      studentId: "TIU-201",
+      slotId: "s-2",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+    store.createOrder({
+      studentName: "Early Order",
+      studentId: "TIU-202",
+      slotId: "s-1",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "m-chai", quantity: 1 }],
+    });
+
+    const overviewBefore = store.getOverview();
+    const batches = computeBatchPrepSummary(
+      overviewBefore.slots,
+      overviewBefore.orders
+    );
+    expect(batches.map((b) => b.slotId)).toEqual(["s-1", "s-2"]);
+    expect(overviewBefore.crowd.activeQueueCount).toBe(2);
+
+    // Pausing s-1 removes its queued order from crowd activeQueueCount
+    store.updateSlot("s-1", { isActive: false });
+    const overviewAfter = store.getOverview();
+    expect(overviewAfter.crowd.activeQueueCount).toBe(1);
+
+    // Two slots sharing startTime created in rapid succession receive unique IDs
+    const sA = store.createSlot({
+      breakName: "Short Tea A",
+      startTime: "16:30",
+      endTime: "16:40",
+      maxOrders: 10,
+    });
+    const sB = store.createSlot({
+      breakName: "Short Tea B",
+      startTime: "16:30",
+      endTime: "16:45",
+      maxOrders: 10,
+    });
+    expect(sA.id).not.toBe(sB.id);
+  });
 });

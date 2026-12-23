@@ -25,6 +25,7 @@ export function computeCrowdStatus(
   orders: Order[]
 ): CrowdSummary {
   const activeSlots = slots.filter((s) => s.isActive);
+  const activeSlotIds = new Set(activeSlots.map((s) => s.id));
   const totalCapacity = activeSlots.reduce((sum, s) => sum + s.maxOrders, 0);
   const totalReserved = activeSlots.reduce(
     (sum, s) => sum + Math.min(s.reservedCount, s.maxOrders),
@@ -32,7 +33,9 @@ export function computeCrowdStatus(
   );
 
   const activeQueue = orders.filter(
-    (o) => o.status === "pending" || o.status === "preparing"
+    (o) =>
+      (o.status === "pending" || o.status === "preparing") &&
+      activeSlotIds.has(o.slotId)
   );
   const activeQueueCount = activeQueue.length;
 
@@ -133,6 +136,12 @@ export function computeBatchPrepSummary(
       items,
     });
   }
+
+  result.sort((a, b) => {
+    const startA = slotMap.get(a.slotId)?.startTime ?? a.slotLabel;
+    const startB = slotMap.get(b.slotId)?.startTime ?? b.slotLabel;
+    return startA.localeCompare(startB);
+  });
 
   return result;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -68,10 +68,16 @@ export default function CartPage() {
       : `key-${Date.now()}`
   );
 
+  const syncedProfileRef = useRef(false);
+
   useEffect(() => {
-    if (!nameInput && studentName) setNameInput(studentName);
-    if (!rollInput && studentId) setRollInput(studentId);
-  }, [studentName, studentId, nameInput, rollInput]);
+    if (syncedProfileRef.current) return;
+    if (studentName || studentId) {
+      syncedProfileRef.current = true;
+      setNameInput((prev) => prev || studentName);
+      setRollInput((prev) => prev || studentId);
+    }
+  }, [studentName, studentId]);
 
   const menuById = useMemo(
     () => new Map((data?.menu ?? []).map((m) => [m.id, m])),

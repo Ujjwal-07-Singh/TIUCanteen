@@ -80,7 +80,11 @@ export default function KitchenDashboardPage() {
         });
       }
     }
-    return Array.from(groups.entries());
+    return Array.from(groups.entries()).sort(([slotIdA], [slotIdB]) => {
+      const startA = slotMap.get(slotIdA)?.startTime ?? slotIdA;
+      const startB = slotMap.get(slotIdB)?.startTime ?? slotIdB;
+      return startA.localeCompare(startB);
+    });
   }, [slots, orders]);
 
   async function transitionOrder(orderId: string, status: OrderStatus) {

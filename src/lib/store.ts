@@ -143,6 +143,7 @@ export function createCanteenStore(seed?: {
     return Number.isFinite(num) ? Math.max(max, num) : max;
   }, 105);
   let menuItemSeq = 0;
+  let slotSeq = 0;
 
   function buildOverview(): CanteenOverview {
     return {
@@ -503,8 +504,9 @@ export function createCanteenStore(seed?: {
           `A pickup slot already exists for ${formatSlotLabel(input.startTime, input.endTime)}.`
         );
       }
+      slotSeq += 1;
       const created: PickupSlot = {
-        id: `slot-${input.startTime.replace(":", "")}-${Date.now().toString(36)}`,
+        id: `slot-${input.startTime.replace(":", "")}-${Date.now().toString(36)}-${slotSeq}`,
         label: formatSlotLabel(input.startTime, input.endTime),
         breakName: input.breakName,
         startTime: input.startTime,

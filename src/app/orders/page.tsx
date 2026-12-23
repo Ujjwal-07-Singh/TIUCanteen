@@ -113,9 +113,6 @@ export default function OrdersWalletPage() {
         return;
       }
       setLookupResults(json.orders ?? []);
-      for (const ord of json.orders ?? []) {
-        savePlacedOrder(ord);
-      }
     } catch {
       setErrorMsg("Network error while looking up orders.");
     } finally {

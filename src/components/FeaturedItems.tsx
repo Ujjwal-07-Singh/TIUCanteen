@@ -124,7 +124,7 @@ function FeaturedCard({ item, badge, badgeColor }: FeaturedCardProps) {
 export function FeaturedItems({ menu }: { menu: MenuItem[] }) {
   const { t } = useLanguage();
   const popular = menu.filter((m) => m.popular);
-  const quickGrab = menu.filter((m) => m.isQuickGrab);
+  const quickGrab = menu.filter((m) => m.isQuickGrab && !m.popular);
 
   return (
     <section className="py-16 px-6 sm:px-8 lg:px-12">

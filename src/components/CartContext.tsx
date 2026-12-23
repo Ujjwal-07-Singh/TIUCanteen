@@ -249,6 +249,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => {
     setState((prev) => ({ ...prev, cart: [] }));
+    setSplitEnabled(false);
+    setSplitMembers(DEFAULT_GROUP_MEMBERS);
     setSplitAssignments({});
   }, []);
 
@@ -262,12 +264,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const savePlacedOrder = useCallback((order: Order) => {
     setState((prev) => {
+      const existing = prev.recentOrders.find((o) => o.id === order.id);
+      const merged: Order =
+        !order.qrToken && existing?.qrToken
+          ? { ...order, qrToken: existing.qrToken }
+          : order;
       const filtered = prev.recentOrders.filter((o) => o.id !== order.id);
       return {
         ...prev,
-        studentName: order.studentName,
-        studentId: order.studentId,
-        recentOrders: [order, ...filtered].slice(0, 8),
+        studentName: merged.studentName,
+        studentId: merged.studentId,
+        recentOrders: [merged, ...filtered].slice(0, 8),
       };
     });
   }, []);

@@ -71,11 +71,16 @@ export function CartDrawer() {
   );
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const triggerElementRef = useRef<HTMLElement | null>(null);
+  const syncedProfileRef = useRef(false);
 
   useEffect(() => {
-    if (!nameInput && studentName) setNameInput(studentName);
-    if (!rollInput && studentId) setRollInput(studentId);
-  }, [studentName, studentId, nameInput, rollInput]);
+    if (syncedProfileRef.current) return;
+    if (studentName || studentId) {
+      syncedProfileRef.current = true;
+      setNameInput((prev) => prev || studentName);
+      setRollInput((prev) => prev || studentId);
+    }
+  }, [studentName, studentId]);
 
   useEffect(() => {
     if (!isDrawerOpen) return;

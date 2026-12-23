@@ -74,6 +74,7 @@ export function StudentHomeClient({
   const [minPriceInput, setMinPriceInput] = useState("");
   const [maxPriceInput, setMaxPriceInput] = useState("");
   const [sortBy, setSortBy] = useState<MenuSortOption>("popular");
+  const [reorderError, setReorderError] = useState<string | null>(null);
 
   const parsedMinPrice =
     minPriceInput.trim() === "" ? undefined : Number(minPriceInput);
@@ -230,8 +231,10 @@ export function StudentHomeClient({
                 <Link
                   href="/cart"
                   onClick={(e) => {
+                    setReorderError(null);
                     if (!replaceCartWithOrder(recentOrders[0], overview.menu)) {
                       e.preventDefault();
+                      setReorderError(t.orders.soldOutReorder);
                     }
                   }}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-tiu-navy px-3.5 text-xs font-bold text-white hover:bg-tiu-blue"
@@ -241,6 +244,15 @@ export function StudentHomeClient({
               </div>
             )}
           </div>
+          {reorderError && (
+            <div
+              role="alert"
+              className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-900"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+              <span>{reorderError}</span>
+            </div>
+          )}
         </section>
       )}
 
