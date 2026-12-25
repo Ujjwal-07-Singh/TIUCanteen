@@ -97,6 +97,7 @@ interface CartContextValue {
   setSelectedSlotId: (slotId: string) => void;
   setStudentProfile: (name: string, id: string) => void;
   savePlacedOrder: (order: Order) => void;
+  removeSavedOrder: (id: string) => void;
   getSavedOrder: (id: string) => Order | null;
 }
 
@@ -279,6 +280,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const removeSavedOrder = useCallback((id: string) => {
+    setState((prev) => {
+      if (!prev.recentOrders.some((o) => o.id === id)) return prev;
+      return {
+        ...prev,
+        recentOrders: prev.recentOrders.filter((o) => o.id !== id),
+      };
+    });
+  }, []);
+
   const getSavedOrder = useCallback(
     (id: string) => state.recentOrders.find((o) => o.id === id) ?? null,
     [state.recentOrders]
@@ -339,6 +350,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setSelectedSlotId,
       setStudentProfile,
       savePlacedOrder,
+      removeSavedOrder,
       getSavedOrder,
     };
   }, [
@@ -359,6 +371,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setSelectedSlotId,
     setStudentProfile,
     savePlacedOrder,
+    removeSavedOrder,
     getSavedOrder,
   ]);
 

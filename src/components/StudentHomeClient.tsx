@@ -582,7 +582,7 @@ export function StudentHomeClient({
                   inputMode="numeric"
                   aria-invalid={isInvalidPriceRange}
                   value={minPriceInput}
-                  onChange={(e) => setMinPriceInput(e.target.value)}
+                  onChange={(e) => setMinPriceInput(e.target.value.replace(/-/g, ""))}
                   placeholder={t.home.minPricePlaceholder}
                   className="min-h-[44px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                 />
@@ -598,7 +598,7 @@ export function StudentHomeClient({
                   inputMode="numeric"
                   aria-invalid={isInvalidPriceRange}
                   value={maxPriceInput}
-                  onChange={(e) => setMaxPriceInput(e.target.value)}
+                  onChange={(e) => setMaxPriceInput(e.target.value.replace(/-/g, ""))}
                   placeholder={t.home.maxPricePlaceholder}
                   className="min-h-[44px] w-24 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-tiu-navy"
                 />

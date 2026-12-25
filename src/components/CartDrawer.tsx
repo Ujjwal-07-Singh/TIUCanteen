@@ -50,7 +50,6 @@ export function CartDrawer() {
     setQuantity,
     clearCart,
     setSelectedSlotId,
-    setStudentProfile,
     savePlacedOrder,
   } = useCart();
 
@@ -185,7 +184,6 @@ export function CartDrawer() {
     }
 
     setSubmitting(true);
-    setStudentProfile(nameInput.trim(), rollInput.trim().toUpperCase());
 
     try {
       const res = await fetch("/api/orders", {

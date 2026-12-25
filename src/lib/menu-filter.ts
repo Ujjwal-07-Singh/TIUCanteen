@@ -256,9 +256,8 @@ export function filterMenuItems(
 
   const maxPaise =
     typeof params.maxPriceRupees === "number" &&
-    Number.isFinite(params.maxPriceRupees) &&
-    params.maxPriceRupees >= 0
-      ? Math.round(params.maxPriceRupees * 100)
+    Number.isFinite(params.maxPriceRupees)
+      ? Math.max(0, Math.round(params.maxPriceRupees * 100))
       : null;
 
   const filtered = menu.filter((item) => {

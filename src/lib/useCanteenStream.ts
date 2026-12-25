@@ -64,6 +64,10 @@ export function useCanteenStream(initialData?: CanteenOverview | null) {
           } catch {}
           eventSource = null;
           // Exponential-backoff reconnect (capped at ~30s) for flaky campus Wi-Fi
+          if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+          }
           reconnectTimer = setTimeout(() => {
             if (!closed) connect();
           }, backoff);

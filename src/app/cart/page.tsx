@@ -50,7 +50,6 @@ export default function CartPage() {
     setQuantity,
     clearCart,
     setSelectedSlotId,
-    setStudentProfile,
     savePlacedOrder,
   } = useCart();
 
@@ -162,7 +161,6 @@ export default function CartPage() {
     }
 
     setSubmitting(true);
-    setStudentProfile(nameInput.trim(), rollInput.trim().toUpperCase());
 
     try {
       const res = await fetch("/api/orders", {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -68,10 +68,18 @@ export default function OrdersWalletPage() {
   } = useCart();
 
   const [lookupId, setLookupId] = useState(studentId);
+  const syncedStudentIdRef = useRef(false);
   const [lookupResults, setLookupResults] = useState<Order[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!syncedStudentIdRef.current && studentId) {
+      syncedStudentIdRef.current = true;
+      setLookupId((prev) => prev || studentId);
+    }
+  }, [studentId]);
 
   const liveById = useMemo(
     () => new Map((data?.orders ?? []).map((o) => [o.id, o])),

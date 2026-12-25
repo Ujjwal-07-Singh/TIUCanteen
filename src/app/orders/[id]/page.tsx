@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -30,12 +30,14 @@ export default function OrderTrackerPage() {
   const { t } = useLanguage();
   const params = useParams<{ id: string }>();
   const orderId = params.id;
-  const { getSavedOrder, savePlacedOrder } = useCart();
+  const { getSavedOrder, savePlacedOrder, removeSavedOrder } = useCart();
 
   const [order, setOrder] = useState<Order | null>(() => getSavedOrder(orderId));
   const [loading, setLoading] = useState(true);
+  const notFoundRef = useRef(false);
 
   useEffect(() => {
+    if (notFoundRef.current) return;
     const cached = getSavedOrder(orderId);
     if (cached) {
       setOrder((prev) => prev ?? cached);
@@ -43,17 +45,21 @@ export default function OrderTrackerPage() {
   }, [orderId, getSavedOrder]);
 
   useEffect(() => {
+    notFoundRef.current = false;
     let active = true;
     let timer: ReturnType<typeof setInterval> | null = null;
+    const controller = new AbortController();
 
     async function fetchOrder() {
       try {
         const res = await fetch(`/api/orders/${orderId}`, {
           cache: "no-store",
+          signal: controller.signal,
         });
         if (res.ok) {
           const payload = (await res.json()) as { order: Order };
           if (active) {
+            notFoundRef.current = false;
             setOrder(payload.order);
             savePlacedOrder(payload.order);
             // Stop polling once the order reaches a terminal state.
@@ -66,6 +72,8 @@ export default function OrderTrackerPage() {
             }
           }
         } else if (res.status === 404) {
+          notFoundRef.current = true;
+          removeSavedOrder(orderId);
           if (active) {
             setOrder(null);
           }
@@ -85,9 +93,10 @@ export default function OrderTrackerPage() {
 
     return () => {
       active = false;
+      controller.abort();
       if (timer) clearInterval(timer);
     };
-  }, [orderId, savePlacedOrder]);
+  }, [orderId, savePlacedOrder, removeSavedOrder]);
 
   if (loading && !order) {
     return (

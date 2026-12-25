@@ -1227,4 +1227,15 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     });
     expect(sA.id).not.toBe(sB.id);
   });
+
+  it("clamps negative maxPriceRupees instead of returning the full menu", () => {
+    expect(filterMenuItems(INITIAL_MENU, { maxPriceRupees: -5 })).toEqual([]);
+    expect(filterMenuItems(INITIAL_MENU, { maxPriceRupees: 0 })).toEqual([]);
+    const lowCap = filterMenuItems(INITIAL_MENU, {
+      minPriceRupees: 0,
+      maxPriceRupees: 25,
+    });
+    expect(lowCap.length).toBeGreaterThan(0);
+    expect(lowCap.every((item) => item.pricePaise <= 2500)).toBe(true);
+  });
 });
