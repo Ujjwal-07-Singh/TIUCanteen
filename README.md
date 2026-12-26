@@ -14,7 +14,6 @@ Live Deployment: https://tiucanteen.vercel.app
 - **QR-Based Order Pickup (`/orders/[id]` & `/kitchen`)**: Server-signed HMAC-SHA256 QR tokens per confirmed order, authorized staff PIN verification (`POST /api/orders/verify-pickup`), Ready-status enforcement, duplicate-pickup prevention, and automatic `Completed` status transition.
 - **Digital Tokens, Kiosk Board (`/display`) & Kitchen Queue (`/kitchen`)**: Real-time SSE updates, slot-grouped batch prep summaries, and instant Sold Out toggles.
 - **Multilingual & Accessible UI**: Switch between **English** (default), **Hindi (`हिन्दी`)**, and **Bengali (`বাংলা`)** with persistent language preferences, visible keyboard focus indicators, and screen-reader live updates.
-
 ## Environment Variables (Optional in Local Dev)
 
 - `CANTEEN_QR_SECRET`: HMAC-SHA256 signing secret for order pickup QR payloads (falls back to a process-local random secret in dev).
