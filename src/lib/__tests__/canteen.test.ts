@@ -1238,4 +1238,73 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(lowCap.length).toBeGreaterThan(0);
     expect(lowCap.every((item) => item.pricePaise <= 2500)).toBe(true);
   });
+
+  it("redacts qrToken from order status/pickup updates and ignores blank menu price params", async () => {
+    const { POST: createOrderPost } = await import("@/app/api/orders/route");
+    const { PATCH: patchOrder } = await import("@/app/api/orders/[id]/route");
+    const { POST: verifyQrPost } = await import(
+      "@/app/api/orders/verify-pickup/route"
+    );
+    const { GET: getMenu } = await import("@/app/api/menu/route");
+    const { getCanteenStore } = await import("@/lib/store");
+    const { getStaffPickupPin } = await import("@/lib/pickup-qr");
+
+    const createRes = await createOrderPost(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentName: "Riya Sen",
+          studentId: "TIU-555",
+          slotId: getCanteenStore().getOverview().slots[0].id,
+          paymentMethod: "upi",
+          items: [{ menuItemId: "item-ready-coffee", quantity: 1 }],
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as {
+      order: { id: string; qrToken?: string };
+    };
+    const qrToken = created.order.qrToken!;
+    expect(qrToken).toMatch(/^TIUQR1\./);
+
+    const readyRes = await patchOrder(
+      new Request(`http://localhost/api/orders/${created.order.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "ready" }),
+      }),
+      { params: Promise.resolve({ id: created.order.id }) }
+    );
+    expect(readyRes.status).toBe(200);
+    const readyJson = (await readyRes.json()) as {
+      order: { qrToken?: string };
+    };
+    expect(readyJson.order.qrToken).toBeUndefined();
+
+    const verifyRes = await verifyQrPost(
+      new Request("http://localhost/api/orders/verify-pickup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrToken, staffPin: getStaffPickupPin() }),
+      })
+    );
+    expect(verifyRes.status).toBe(200);
+    const verifyJson = (await verifyRes.json()) as {
+      order: { qrToken?: string };
+    };
+    expect(verifyJson.order.qrToken).toBeUndefined();
+
+    const blankMaxRes = await getMenu(
+      new Request("http://localhost/api/menu?maxPrice=%20")
+    );
+    expect(blankMaxRes.status).toBe(200);
+    const blankMaxJson = (await blankMaxRes.json()) as {
+      items: unknown[];
+    };
+    expect(blankMaxJson.items.length).toBe(
+      getCanteenStore().getOverview().menu.length
+    );
+  });
 });

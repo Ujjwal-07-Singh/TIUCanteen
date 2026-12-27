@@ -40,8 +40,8 @@ export async function GET(request: Request) {
     dietary: (dietaryParam as DietaryTag | "ALL") ?? "ALL",
     quickGrabOnly: searchParams.get("quickGrab") === "true",
     availableOnly: searchParams.get("available") === "true",
-    minPriceRupees: minPriceRaw ? Number(minPriceRaw) : undefined,
-    maxPriceRupees: maxPriceRaw ? Number(maxPriceRaw) : undefined,
+    minPriceRupees: minPriceRaw?.trim() ? Number(minPriceRaw) : undefined,
+    maxPriceRupees: maxPriceRaw?.trim() ? Number(maxPriceRaw) : undefined,
     sortBy:
       sortParam === "price_asc" ||
       sortParam === "price_desc" ||

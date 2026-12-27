@@ -140,7 +140,14 @@ export default function OrdersWalletPage() {
         setErrorMsg(json.error ?? "Could not cancel order.");
         return;
       }
-      savePlacedOrder(json.order);
+      if (recentOrders.some((o) => o.id === json.order!.id)) {
+        savePlacedOrder(json.order);
+      }
+      setLookupResults((prev) =>
+        prev
+          ? prev.map((o) => (o.id === json.order!.id ? json.order! : o))
+          : prev
+      );
       await refresh();
     } catch {
       setErrorMsg("Network error while cancelling order.");

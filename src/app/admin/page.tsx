@@ -9,6 +9,7 @@ import {
   type AvailabilityStatus,
 } from "@/lib/availability";
 import { formatPricePaise } from "@/lib/pricing";
+import { TIME_24H_REGEX } from "@/lib/slots";
 import { useCanteenStream } from "@/lib/useCanteenStream";
 import type { DietaryTag, MenuCategory, PickupSlot } from "@/types/canteen";
 
@@ -119,6 +120,10 @@ export default function AdminPage() {
     setSlotError(null);
     if (newBreakName.trim().length < 2) {
       setSlotError("Enter a break name of at least 2 characters.");
+      return;
+    }
+    if (!TIME_24H_REGEX.test(newStartTime) || !TIME_24H_REGEX.test(newEndTime)) {
+      setSlotError("Enter valid 24-hour start and end times (HH:MM).");
       return;
     }
     if (newEndTime <= newStartTime) {
@@ -549,6 +554,15 @@ export default function AdminPage() {
                         if (trimmedBreak.length < 2) {
                           setSlotError(
                             "Enter a break name of at least 2 characters."
+                          );
+                          return;
+                        }
+                        if (
+                          !TIME_24H_REGEX.test(editStartTime) ||
+                          !TIME_24H_REGEX.test(editEndTime)
+                        ) {
+                          setSlotError(
+                            "Enter valid 24-hour start and end times (HH:MM)."
                           );
                           return;
                         }

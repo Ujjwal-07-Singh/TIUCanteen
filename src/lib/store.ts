@@ -337,7 +337,7 @@ export function createCanteenStore(seed?: {
       }
 
       if (order.status === status) {
-        return structuredClone(order);
+        return redactOrderQr(order);
       }
       if (isOrderCollected(order.status) || order.status === "cancelled") {
         throw new ValidationRuleError(
@@ -389,7 +389,7 @@ export function createCanteenStore(seed?: {
         order.pickedUpAt = new Date().toISOString();
       }
       notify();
-      return structuredClone(order);
+      return redactOrderQr(order);
     },
 
     verifyQrPickup(qrToken: string) {
@@ -441,7 +441,7 @@ export function createCanteenStore(seed?: {
       order.status = "completed";
       order.pickedUpAt = new Date().toISOString();
       notify();
-      return structuredClone(order);
+      return redactOrderQr(order);
     },
 
     toggleMenuAvailability(

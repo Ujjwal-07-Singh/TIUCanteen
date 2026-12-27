@@ -211,7 +211,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setQuantity = useCallback((menuItemId: string, quantity: number) => {
-    const clamped = Math.min(quantity, MAX_ORDER_ITEM_QTY);
+    if (!Number.isFinite(quantity)) return;
+    const clamped = Math.min(Math.floor(quantity), MAX_ORDER_ITEM_QTY);
     setState((prev) => ({
       ...prev,
       cart:
