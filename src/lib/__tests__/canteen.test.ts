@@ -1307,4 +1307,19 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       getCanteenStore().getOverview().menu.length
     );
   });
+
+  it("trims studentName and studentId cleanly inside store.createOrder", () => {
+    const store = createCanteenStore();
+    const openSlot = store.getOverview().slots[0];
+    const order = store.createOrder({
+      studentName: "  Ananya Bose  ",
+      studentId: "  tiu-990  ",
+      slotId: openSlot.id,
+      paymentMethod: "upi",
+      items: [{ menuItemId: "item-ready-coffee", quantity: 1 }],
+    });
+
+    expect(order.studentName).toBe("Ananya Bose");
+    expect(order.studentId).toBe("TIU-990");
+  });
 });

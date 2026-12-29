@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -64,7 +64,14 @@ export function StudentHomeClient({
     addItem,
     decrementItem,
     replaceCartWithOrder,
+    reconcileRecentOrders,
   } = useCart();
+
+  useEffect(() => {
+    if (data?.orders) {
+      reconcileRecentOrders(data.orders);
+    }
+  }, [data?.orders, reconcileRecentOrders]);
 
   const [search, setSearch] = useState("");
   const [browseCategory, setBrowseCategory] = useState<BrowseCategoryId>("ALL");

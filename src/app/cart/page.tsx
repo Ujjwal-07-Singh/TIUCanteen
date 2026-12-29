@@ -15,7 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
-import { useCart } from "@/components/CartContext";
+import { MAX_ORDER_ITEM_QTY, useCart } from "@/components/CartContext";
 import { CrowdMeter } from "@/components/CrowdMeter";
 import { useLanguage } from "@/components/LanguageContext";
 import { SlotPicker } from "@/components/SlotPicker";
@@ -32,7 +32,7 @@ import type { Order, PaymentMethod, PickupSlot } from "@/types/canteen";
 export default function CartPage() {
   const router = useRouter();
   const { locale, t } = useLanguage();
-  const { data, loading } = useCanteenStream();
+  const { data, loading, refresh } = useCanteenStream();
   const {
     cart,
     totalItems,
@@ -118,6 +118,8 @@ export default function CartPage() {
   );
 
   useEffect(() => {
+    setErrorMessage(null);
+    setSuggestedSlot(null);
     setIdempotencyKey(
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
@@ -212,6 +214,7 @@ export default function CartPage() {
         }
         // Generate a fresh key if validation rejected the submission
         setIdempotencyKey(`key-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+        void refresh();
         return;
       }
 
@@ -362,7 +365,8 @@ export default function CartPage() {
                   const atMaxStock =
                     !liveItem ||
                     !liveItem.isAvailable ||
-                    entry.quantity >= liveItem.dailyStock;
+                    entry.quantity >=
+                      Math.min(liveItem.dailyStock, MAX_ORDER_ITEM_QTY);
                   return (
                     <div
                       key={entry.menuItemId}

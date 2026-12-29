@@ -41,7 +41,8 @@ const NEXT_STATUS: Partial<
 export default function KitchenDashboardPage() {
   const { t } = useLanguage();
   const { data, loading, refresh } = useCanteenStream();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [busyMenuId, setBusyMenuId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const slots = useMemo(() => data?.slots ?? [], [data?.slots]);
@@ -88,7 +89,7 @@ export default function KitchenDashboardPage() {
   }, [slots, orders]);
 
   async function transitionOrder(orderId: string, status: OrderStatus) {
-    setBusyId(orderId);
+    setBusyOrderId(orderId);
     setActionError(null);
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
@@ -105,7 +106,7 @@ export default function KitchenDashboardPage() {
     } catch {
       setActionError("Network error while updating order status.");
     } finally {
-      setBusyId(null);
+      setBusyOrderId(null);
     }
   }
 
@@ -114,7 +115,7 @@ export default function KitchenDashboardPage() {
     currentlyAvailable: boolean,
     currentStock: number
   ) {
-    setBusyId(menuItemId);
+    setBusyMenuId(menuItemId);
     setActionError(null);
     try {
       const patch = currentlyAvailable
@@ -134,7 +135,7 @@ export default function KitchenDashboardPage() {
     } catch {
       setActionError("Network error while updating item availability.");
     } finally {
-      setBusyId(null);
+      setBusyMenuId(null);
     }
   }
 
@@ -318,7 +319,7 @@ export default function KitchenDashboardPage() {
                           {action && (
                             <button
                               type="button"
-                              disabled={busyId === order.id}
+                              disabled={busyOrderId === order.id}
                               onClick={() =>
                                 transitionOrder(order.id, action.next)
                               }
@@ -377,7 +378,7 @@ export default function KitchenDashboardPage() {
 
                     <button
                       type="button"
-                      disabled={busyId === item.id}
+                      disabled={busyMenuId === item.id}
                       aria-label={`${available ? "Mark Sold Out" : "Restock +20"} for ${item.name}`}
                       onClick={() =>
                         toggleStock(item.id, available, item.dailyStock)

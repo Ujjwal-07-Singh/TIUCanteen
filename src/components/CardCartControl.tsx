@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Ban, Check, Minus, Plus, ShoppingCart } from "lucide-react";
+import { MAX_ORDER_ITEM_QTY } from "@/components/CartContext";
 import { useLanguage } from "@/components/LanguageContext";
 import { getItemAvailability } from "@/lib/availability";
 import type { MenuItem } from "@/types/canteen";
@@ -28,7 +29,8 @@ export function CardCartControl({
   const { t } = useLanguage();
   const availability = getItemAvailability(item);
   const soldOut = !availability.canOrder;
-  const atMaxStock = quantity >= availability.remainingStock;
+  const maxAllowed = Math.min(availability.remainingStock, MAX_ORDER_ITEM_QTY);
+  const atMaxStock = quantity >= maxAllowed;
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

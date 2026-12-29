@@ -63,9 +63,16 @@ export default function OrdersWalletPage() {
     recentOrders,
     studentId,
     savePlacedOrder,
+    reconcileRecentOrders,
     replaceCartWithOrder,
     openDrawer,
   } = useCart();
+
+  useEffect(() => {
+    if (data?.orders) {
+      reconcileRecentOrders(data.orders);
+    }
+  }, [data?.orders, reconcileRecentOrders]);
 
   const [lookupId, setLookupId] = useState(studentId);
   const syncedStudentIdRef = useRef(false);

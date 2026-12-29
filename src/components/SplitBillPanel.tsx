@@ -90,23 +90,45 @@ export function SplitBillPanel({
   ]);
 
   function addFriend() {
-    if (splitMembers.length >= 8) return;
-    const nextNum = splitMembers.length + 1;
-    setSplitMembers((prev) => [
-      ...prev,
-      {
-        id: `member-${Date.now().toString(36)}-${nextNum}`,
-        name: `Friend ${nextNum}`,
-        paymentMethod: "card",
-        cardLast4: "1234",
-        paid: false,
-      },
-    ]);
+    setSplitMembers((prev) => {
+      if (prev.length >= 8) return prev;
+      const usedNumbers = new Set(
+        prev
+          .map((m) => /^Friend (\d+)$/.exec(m.name)?.[1])
+          .filter(Boolean)
+          .map(Number)
+      );
+      let nextNum = prev.length + 1;
+      while (usedNumbers.has(nextNum)) {
+        nextNum += 1;
+      }
+      const suffix =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID().slice(0, 8)
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      return [
+        ...prev,
+        {
+          id: `member-${suffix}`,
+          name: `Friend ${nextNum}`,
+          paymentMethod: "card",
+          cardLast4: "1234",
+          paid: false,
+        },
+      ];
+    });
   }
 
   function removeFriend(id: string) {
     if (splitMembers.length <= 2) return;
-    setSplitMembers((prev) => prev.filter((m) => m.id !== id));
+    setSplitMembers((prev) =>
+      prev.length <= 2 ? prev : prev.filter((m) => m.id !== id)
+    );
+    for (const entry of cart) {
+      if (splitAssignments[entry.menuItemId] === id) {
+        setSplitAssignment(entry.menuItemId, "");
+      }
+    }
   }
 
   function updateMember(

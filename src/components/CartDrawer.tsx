@@ -16,7 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
-import { useCart } from "@/components/CartContext";
+import { MAX_ORDER_ITEM_QTY, useCart } from "@/components/CartContext";
 import { useLanguage } from "@/components/LanguageContext";
 import { SplitBillPanel } from "@/components/SplitBillPanel";
 import {
@@ -53,7 +53,7 @@ export function CartDrawer() {
     savePlacedOrder,
   } = useCart();
 
-  const { data } = useCanteenStream();
+  const { data, refresh } = useCanteenStream();
 
   const [nameInput, setNameInput] = useState(studentName);
   const [rollInput, setRollInput] = useState(studentId);
@@ -82,7 +82,11 @@ export function CartDrawer() {
   }, [studentName, studentId]);
 
   useEffect(() => {
-    if (!isDrawerOpen) return;
+    if (!isDrawerOpen) {
+      setErrorMessage(null);
+      setSuggestedSlot(null);
+      return;
+    }
     triggerElementRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -153,6 +157,8 @@ export function CartDrawer() {
   );
 
   useEffect(() => {
+    setErrorMessage(null);
+    setSuggestedSlot(null);
     setIdempotencyKey(
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
@@ -236,6 +242,7 @@ export function CartDrawer() {
         setIdempotencyKey(
           `key-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
         );
+        void refresh();
         return;
       }
 
@@ -400,7 +407,8 @@ export function CartDrawer() {
                     const atMax =
                       !liveItem ||
                       !liveItem.isAvailable ||
-                      entry.quantity >= liveItem.dailyStock;
+                      entry.quantity >=
+                        Math.min(liveItem.dailyStock, MAX_ORDER_ITEM_QTY);
                     return (
                       <div
                         key={entry.menuItemId}

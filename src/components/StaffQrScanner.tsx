@@ -47,11 +47,19 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
   const streamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const verifyingRef = useRef(false);
+  const staffPinRef = useRef(staffPin);
+
+  useEffect(() => {
+    staffPinRef.current = staffPin;
+  }, [staffPin]);
 
   const stopCamera = useCallback(() => {
     if (scanTimerRef.current) {
       clearInterval(scanTimerRef.current);
       scanTimerRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
@@ -61,6 +69,14 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
     }
     setCameraActive(false);
   }, []);
+
+  useEffect(() => {
+    if (!cameraActive || !streamRef.current || !videoRef.current) return;
+    videoRef.current.srcObject = streamRef.current;
+    void videoRef.current.play().catch(() => {
+      // Ignore autoplay interruptions
+    });
+  }, [cameraActive]);
 
   useEffect(() => {
     return () => stopCamera();
@@ -120,6 +136,11 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
     [onVerified, staffPin]
   );
 
+  const verifyPickupRef = useRef(verifyPickup);
+  useEffect(() => {
+    verifyPickupRef.current = verifyPickup;
+  }, [verifyPickup]);
+
   async function startCamera() {
     setCameraNotice(null);
     if (
@@ -149,13 +170,6 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
       streamRef.current = stream;
       setCameraActive(true);
 
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      });
-
       const detector = new detectorCtor({ formats: ["qr_code"] });
       scanTimerRef.current = setInterval(() => {
         const video = videoRef.current;
@@ -167,7 +181,7 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
             if (raw) {
               setQrInput(raw);
               stopCamera();
-              if (!staffPin.trim()) {
+              if (!staffPinRef.current.trim()) {
                 setResult({
                   ok: false,
                   message:
@@ -175,7 +189,7 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
                 });
                 return;
               }
-              void verifyPickup(raw);
+              void verifyPickupRef.current(raw);
             }
           })
           .catch(() => {

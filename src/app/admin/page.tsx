@@ -105,6 +105,13 @@ export default function AdminPage() {
         setSlotError(err.error ?? "Failed to update break slot.");
         return false;
       }
+      if (
+        editingSlotId === slotId &&
+        typeof patch.maxOrders === "number" &&
+        patch.breakName === undefined
+      ) {
+        setEditMaxOrders(String(patch.maxOrders));
+      }
       await refresh();
       return true;
     } catch {

@@ -42,7 +42,7 @@ interface StoredStateV1 {
 }
 
 const STORAGE_KEY = "tiucanteen:state:v1";
-const MAX_ORDER_ITEM_QTY = 20;
+export const MAX_ORDER_ITEM_QTY = 20;
 
 const DEFAULT_STATE: StoredStateV1 = {
   version: 1,
@@ -98,6 +98,7 @@ interface CartContextValue {
   setStudentProfile: (name: string, id: string) => void;
   savePlacedOrder: (order: Order) => void;
   removeSavedOrder: (id: string) => void;
+  reconcileRecentOrders: (liveOrders: Order[]) => void;
   getSavedOrder: (id: string) => Order | null;
 }
 
@@ -123,9 +124,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<StoredStateV1>;
         if (parsed && parsed.version === 1) {
+          const safeCart = Array.isArray(parsed.cart)
+            ? parsed.cart
+                .filter(
+                  (c): c is CartEntry =>
+                    Boolean(c) &&
+                    typeof c.menuItemId === "string" &&
+                    typeof c.name === "string" &&
+                    typeof c.pricePaise === "number" &&
+                    Number.isFinite(c.pricePaise) &&
+                    c.pricePaise >= 0 &&
+                    typeof c.quantity === "number" &&
+                    Number.isFinite(c.quantity) &&
+                    c.quantity > 0
+                )
+                .map((c) => ({
+                  ...c,
+                  quantity: Math.min(Math.floor(c.quantity), MAX_ORDER_ITEM_QTY),
+                }))
+            : [];
+          const safeRecentOrders = Array.isArray(parsed.recentOrders)
+            ? parsed.recentOrders.filter(
+                (o): o is Order =>
+                  Boolean(o) &&
+                  typeof o.id === "string" &&
+                  typeof o.tokenCode === "string" &&
+                  Array.isArray(o.items)
+              )
+            : [];
           setState({
             version: 1,
-            cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+            cart: safeCart,
             selectedSlotId:
               typeof parsed.selectedSlotId === "string"
                 ? parsed.selectedSlotId
@@ -134,9 +163,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               typeof parsed.studentName === "string" ? parsed.studentName : "",
             studentId:
               typeof parsed.studentId === "string" ? parsed.studentId : "",
-            recentOrders: Array.isArray(parsed.recentOrders)
-              ? parsed.recentOrders
-              : [],
+            recentOrders: safeRecentOrders,
           });
         }
       }
@@ -241,6 +268,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     }
     if (nextCart.length === 0) return false;
+    setSplitEnabled(false);
+    setSplitMembers(DEFAULT_GROUP_MEMBERS);
     setSplitAssignments({});
     setState((prev) => ({
       ...prev,
@@ -288,6 +317,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         recentOrders: prev.recentOrders.filter((o) => o.id !== id),
       };
+    });
+  }, []);
+
+  const reconcileRecentOrders = useCallback((liveOrders: Order[]) => {
+    if (liveOrders.length === 0) return;
+    const byId = new Map(liveOrders.map((o) => [o.id, o]));
+    setState((prev) => {
+      if (prev.recentOrders.length === 0) return prev;
+      let changed = false;
+      const nextOrders = prev.recentOrders.map((saved) => {
+        const live = byId.get(saved.id);
+        if (!live) return saved;
+        if (
+          live.status === saved.status &&
+          live.readyAt === saved.readyAt &&
+          live.pickedUpAt === saved.pickedUpAt &&
+          live.slotLabel === saved.slotLabel
+        ) {
+          return saved;
+        }
+        changed = true;
+        return {
+          ...live,
+          ...(saved.qrToken && !live.qrToken ? { qrToken: saved.qrToken } : {}),
+        };
+      });
+      return changed ? { ...prev, recentOrders: nextOrders } : prev;
     });
   }, []);
 
@@ -352,6 +408,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setStudentProfile,
       savePlacedOrder,
       removeSavedOrder,
+      reconcileRecentOrders,
       getSavedOrder,
     };
   }, [
@@ -373,6 +430,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setStudentProfile,
     savePlacedOrder,
     removeSavedOrder,
+    reconcileRecentOrders,
     getSavedOrder,
   ]);
 

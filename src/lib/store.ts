@@ -295,8 +295,8 @@ export function createCanteenStore(seed?: {
       const newOrder: Order = {
         id: orderId,
         tokenCode,
-        studentName: input.studentName,
-        studentId: input.studentId.toUpperCase(),
+        studentName: input.studentName.trim(),
+        studentId: input.studentId.trim().toUpperCase(),
         slotId: slot.id,
         slotLabel: slot.label,
         status: "pending",
