@@ -118,7 +118,7 @@ export function CartDrawer() {
   );
 
   useEffect(() => {
-    if (!slots.length) return;
+    if (!slots.length || suggestedSlot) return;
     const current = slots.find((s) => s.id === selectedSlotId);
     if (!current || !current.isActive || current.reservedCount >= current.maxOrders) {
       const next = slots.find(
@@ -126,7 +126,7 @@ export function CartDrawer() {
       );
       if (next) setSelectedSlotId(next.id);
     }
-  }, [slots, selectedSlotId, setSelectedSlotId]);
+  }, [slots, selectedSlotId, suggestedSlot, setSelectedSlotId]);
 
   const liveDataLoaded = Boolean(data?.menu && data?.slots?.length);
   const hasValidSlot = Boolean(
@@ -150,15 +150,22 @@ export function CartDrawer() {
     }, 0);
   }, [cart, data?.menu, menuById, totalPaise]);
 
-  const cartSignature = useMemo(
-    () =>
-      `${selectedSlotId}|${cart.map((c) => `${c.menuItemId}:${c.quantity}`).join(",")}`,
-    [cart, selectedSlotId]
+  const itemsSignature = useMemo(
+    () => cart.map((c) => `${c.menuItemId}:${c.quantity}`).join(","),
+    [cart]
   );
 
   useEffect(() => {
     setErrorMessage(null);
     setSuggestedSlot(null);
+  }, [itemsSignature]);
+
+  const cartSignature = useMemo(
+    () => `${selectedSlotId}|${itemsSignature}`,
+    [itemsSignature, selectedSlotId]
+  );
+
+  useEffect(() => {
     setIdempotencyKey(
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
@@ -503,7 +510,11 @@ export function CartDrawer() {
                         type="button"
                         disabled={full}
                         aria-pressed={active}
-                        onClick={() => setSelectedSlotId(slot.id)}
+                        onClick={() => {
+                          setSelectedSlotId(slot.id);
+                          setErrorMessage(null);
+                          setSuggestedSlot(null);
+                        }}
                         className={`min-h-[52px] rounded-xl border px-2.5 py-2 text-left text-xs transition ${
                           full
                             ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-600"

@@ -206,7 +206,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return {
           ...prev,
           cart: prev.cart.map((c) =>
-            c.menuItemId === item.id ? { ...c, quantity: c.quantity + 1 } : c
+            c.menuItemId === item.id
+              ? {
+                  ...c,
+                  name: item.name,
+                  pricePaise: item.pricePaise,
+                  isQuickGrab: item.isQuickGrab,
+                  quantity: c.quantity + 1,
+                }
+              : c
           ),
         };
       }

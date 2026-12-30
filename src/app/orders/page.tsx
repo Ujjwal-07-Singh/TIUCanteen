@@ -77,6 +77,7 @@ export default function OrdersWalletPage() {
   const [lookupId, setLookupId] = useState(studentId);
   const syncedStudentIdRef = useRef(false);
   const [lookupResults, setLookupResults] = useState<Order[] | null>(null);
+  const [lastSearchedId, setLastSearchedId] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -128,6 +129,7 @@ export default function OrdersWalletPage() {
         return;
       }
       setLookupResults(json.orders ?? []);
+      setLastSearchedId(cleaned);
     } catch {
       setErrorMsg("Network error while looking up orders.");
     } finally {
@@ -225,6 +227,25 @@ export default function OrdersWalletPage() {
           className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-900"
         >
           {errorMsg}
+        </div>
+      )}
+
+      {lookupResults !== null && lookupResults.length === 0 && lastSearchedId && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950"
+        >
+          <span>No orders matched Roll ID &ldquo;{lastSearchedId}&rdquo;.</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLookupResults(null);
+              setLastSearchedId(null);
+            }}
+            className="font-extrabold underline"
+          >
+            Clear
+          </button>
         </div>
       )}
 

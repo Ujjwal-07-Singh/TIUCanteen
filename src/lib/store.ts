@@ -280,7 +280,9 @@ export function createCanteenStore(seed?: {
           shares: input.splitBill.members.map((m) => ({
             id: m.id,
             name: m.name,
-            studentId: m.studentId?.toUpperCase(),
+            studentId: m.studentId?.trim()
+              ? m.studentId.trim().toUpperCase()
+              : undefined,
             amountPaise: sharesByMember.get(m.id) ?? 0,
             paymentMethod: m.paymentMethod,
             cardLast4: m.cardLast4,
@@ -373,7 +375,7 @@ export function createCanteenStore(seed?: {
         for (const line of order.items) {
           const item = catalogById.get(line.menuItemId);
           if (item) {
-            item.dailyStock += line.quantity;
+            item.dailyStock = Math.min(500, item.dailyStock + line.quantity);
             if (item.dailyStock > 0) {
               item.isAvailable = true;
             }

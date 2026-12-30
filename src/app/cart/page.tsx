@@ -111,15 +111,22 @@ export default function CartPage() {
   }, [cart, data?.menu, menuById, totalPaise]);
 
   // Generate a fresh idempotency key whenever the cart contents or slot change
-  const cartSignature = useMemo(
-    () =>
-      `${selectedSlotId}|${cart.map((c) => `${c.menuItemId}:${c.quantity}`).join(",")}`,
-    [cart, selectedSlotId]
+  const itemsSignature = useMemo(
+    () => cart.map((c) => `${c.menuItemId}:${c.quantity}`).join(","),
+    [cart]
   );
 
   useEffect(() => {
     setErrorMessage(null);
     setSuggestedSlot(null);
+  }, [itemsSignature]);
+
+  const cartSignature = useMemo(
+    () => `${selectedSlotId}|${itemsSignature}`,
+    [itemsSignature, selectedSlotId]
+  );
+
+  useEffect(() => {
     setIdempotencyKey(
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
@@ -129,7 +136,7 @@ export default function CartPage() {
 
   // Auto-select first open slot if selected slot becomes full
   useEffect(() => {
-    if (!data?.slots) return;
+    if (!data?.slots || suggestedSlot) return;
     const current = data.slots.find((s) => s.id === selectedSlotId);
     if (!current || !current.isActive || current.reservedCount >= current.maxOrders) {
       const next = data.slots.find(
@@ -139,7 +146,7 @@ export default function CartPage() {
         setSelectedSlotId(next.id);
       }
     }
-  }, [data?.slots, selectedSlotId, setSelectedSlotId]);
+  }, [data?.slots, selectedSlotId, suggestedSlot, setSelectedSlotId]);
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
@@ -458,7 +465,11 @@ export default function CartPage() {
                 <SlotPicker
                   slots={data?.slots ?? []}
                   selectedSlotId={selectedSlotId}
-                  onSelect={setSelectedSlotId}
+                  onSelect={(slotId) => {
+                    setSelectedSlotId(slotId);
+                    setErrorMessage(null);
+                    setSuggestedSlot(null);
+                  }}
                 />
               )}
             </section>

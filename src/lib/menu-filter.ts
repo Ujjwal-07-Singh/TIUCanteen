@@ -164,7 +164,13 @@ export function matchesBrowseCategory(
     case "fast_food":
       return (
         (item.category === "Rolls, Frankies & Pao" && !/pao/i.test(item.name)) ||
-        (item.category === "Maggi & Combos" && /maggi/i.test(item.name)) ||
+        (item.category === "Maggi & Combos" &&
+          (/maggi/i.test(item.name) ||
+            (!/fried rice|noodles|chilli|manchurian|hakka|schezwan|sandwich|pao|toast|burger|panini|\bsub\b/i.test(
+              text
+            ) &&
+              item.id !== "item-rice-noodles-combo" &&
+              item.id !== "item-tbc-budget-special"))) ||
         item.id === "item-kadak-fried-chicken" ||
         item.id === "item-kolkata-cabin-fish-finger" ||
         item.id === "item-fish-fry-kolkata-style"

@@ -1322,4 +1322,52 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     expect(order.studentName).toBe("Ananya Bose");
     expect(order.studentId).toBe("TIU-990");
   });
+
+  it("keeps custom Maggi & Combos items discoverable, trims split studentIds, and clamps cancelled stock to 500", () => {
+    const store = createCanteenStore({
+      menu: [
+        {
+          id: "item-custom-combo",
+          name: "Chef Special Pasta Combo",
+          description: "Baked penne pasta with garlic bread.",
+          category: "Maggi & Combos",
+          pricePaise: 12000,
+          prepTimeMins: 6,
+          isQuickGrab: false,
+          dietaryTag: "veg",
+          isAvailable: true,
+          dailyStock: 498,
+        },
+      ],
+      slots: TEST_SLOTS,
+      orders: [],
+    });
+
+    expect(
+      filterMenuItems(store.getOverview().menu, { browseCategory: "fast_food" })
+    ).toHaveLength(1);
+
+    const order = store.createOrder({
+      studentName: "Rohan",
+      studentId: "TIU-777",
+      slotId: "s-1",
+      paymentMethod: "upi",
+      items: [{ menuItemId: "item-custom-combo", quantity: 5 }],
+      splitBill: {
+        mode: "equal",
+        members: [
+          { id: "m-1", name: "Rohan", studentId: "  tiu-777 ", paymentMethod: "upi", paid: true },
+          { id: "m-2", name: "Kabir", studentId: "   ", paymentMethod: "card", paid: false },
+        ],
+      },
+    });
+    expect(order.splitBill?.shares[0]?.studentId).toBe("TIU-777");
+    expect(order.splitBill?.shares[1]?.studentId).toBeUndefined();
+
+    // Admin tops stock back to 500 before cancellation; cancelling must stay <= 500
+    store.toggleMenuAvailability("item-custom-combo", { dailyStock: 500 });
+    store.updateOrderStatus(order.id, "cancelled");
+    const restored = store.getOverview().menu.find((m) => m.id === "item-custom-combo");
+    expect(restored?.dailyStock).toBe(500);
+  });
 });

@@ -81,11 +81,22 @@ export default function KitchenDashboardPage() {
         });
       }
     }
-    return Array.from(groups.entries()).sort(([slotIdA], [slotIdB]) => {
-      const startA = slotMap.get(slotIdA)?.startTime ?? slotIdA;
-      const startB = slotMap.get(slotIdB)?.startTime ?? slotIdB;
-      return startA.localeCompare(startB);
-    });
+    return Array.from(groups.entries())
+      .map(([slotId, group]) => [
+        slotId,
+        {
+          ...group,
+          orders: [...group.orders].sort(
+            (a, b) =>
+              new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          ),
+        },
+      ] as const)
+      .sort(([slotIdA], [slotIdB]) => {
+        const startA = slotMap.get(slotIdA)?.startTime ?? slotIdA;
+        const startB = slotMap.get(slotIdB)?.startTime ?? slotIdB;
+        return startA.localeCompare(startB);
+      });
   }, [slots, orders]);
 
   async function transitionOrder(orderId: string, status: OrderStatus) {
@@ -379,7 +390,7 @@ export default function KitchenDashboardPage() {
                     <button
                       type="button"
                       disabled={busyMenuId === item.id}
-                      aria-label={`${available ? "Mark Sold Out" : "Restock +20"} for ${item.name}`}
+                      aria-label={`${available ? t.kitchen.markSoldOut : t.kitchen.restock} — ${item.name}`}
                       onClick={() =>
                         toggleStock(item.id, available, item.dailyStock)
                       }
