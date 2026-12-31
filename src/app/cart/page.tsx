@@ -495,6 +495,7 @@ export default function CartPage() {
                     type="text"
                     required
                     minLength={2}
+                    maxLength={60}
                     aria-invalid={errorMessage === t.validation.nameMin}
                     aria-describedby={
                       errorMessage ? "cart-checkout-error" : undefined
@@ -518,6 +519,7 @@ export default function CartPage() {
                     type="text"
                     required
                     minLength={3}
+                    maxLength={30}
                     aria-invalid={errorMessage === t.validation.idMin}
                     aria-describedby={
                       errorMessage ? "cart-checkout-error" : undefined

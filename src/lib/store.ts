@@ -211,8 +211,16 @@ export function createCanteenStore(seed?: {
       }
 
       // Merge duplicate item IDs cleanly before atomic check
+      if (input.items.length === 0) {
+        throw new ValidationRuleError("Order must include at least one item.");
+      }
       const mergedQuantities = new Map<string, number>();
       for (const line of input.items) {
+        if (!Number.isInteger(line.quantity) || line.quantity < 1) {
+          throw new ValidationRuleError(
+            "Item quantity must be a whole number of at least 1."
+          );
+        }
         mergedQuantities.set(
           line.menuItemId,
           (mergedQuantities.get(line.menuItemId) ?? 0) + line.quantity
@@ -455,6 +463,15 @@ export function createCanteenStore(seed?: {
         throw new ValidationRuleError("Menu item not found.");
       }
       if (typeof patch.dailyStock === "number") {
+        if (
+          !Number.isInteger(patch.dailyStock) ||
+          patch.dailyStock < 0 ||
+          patch.dailyStock > 500
+        ) {
+          throw new ValidationRuleError(
+            "Daily stock must be a whole number between 0 and 500."
+          );
+        }
         item.dailyStock = patch.dailyStock;
       }
       if (typeof patch.isAvailable === "boolean") {
@@ -498,6 +515,15 @@ export function createCanteenStore(seed?: {
         throw new ValidationRuleError("End time must be after start time.");
       }
       if (
+        !Number.isInteger(input.maxOrders) ||
+        input.maxOrders < 1 ||
+        input.maxOrders > 200
+      ) {
+        throw new ValidationRuleError(
+          "Max orders must be a whole number between 1 and 200."
+        );
+      }
+      if (
         slots.some(
           (s) => s.startTime === input.startTime && s.endTime === input.endTime
         )
@@ -518,7 +544,11 @@ export function createCanteenStore(seed?: {
         isActive: input.isActive ?? true,
       };
       slots.push(created);
-      slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+      slots.sort(
+        (a, b) =>
+          a.startTime.localeCompare(b.startTime) ||
+          a.endTime.localeCompare(b.endTime)
+      );
       notify();
       return structuredClone(created);
     },
@@ -555,6 +585,15 @@ export function createCanteenStore(seed?: {
         );
       }
       if (typeof patch.maxOrders === "number") {
+        if (
+          !Number.isInteger(patch.maxOrders) ||
+          patch.maxOrders < 1 ||
+          patch.maxOrders > 200
+        ) {
+          throw new ValidationRuleError(
+            "Max orders must be a whole number between 1 and 200."
+          );
+        }
         if (patch.maxOrders < slot.reservedCount) {
           throw new ValidationRuleError(
             `Cannot set cap ${patch.maxOrders} below current bookings ${slot.reservedCount} for ${slot.label}.`
@@ -583,7 +622,11 @@ export function createCanteenStore(seed?: {
         }
       }
 
-      slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+      slots.sort(
+        (a, b) =>
+          a.startTime.localeCompare(b.startTime) ||
+          a.endTime.localeCompare(b.endTime)
+      );
       notify();
       return structuredClone(slot);
     },

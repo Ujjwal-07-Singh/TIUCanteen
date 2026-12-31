@@ -138,9 +138,13 @@ export function computeBatchPrepSummary(
   }
 
   result.sort((a, b) => {
-    const startA = slotMap.get(a.slotId)?.startTime ?? a.slotLabel;
-    const startB = slotMap.get(b.slotId)?.startTime ?? b.slotLabel;
-    return startA.localeCompare(startB);
+    const slotA = slotMap.get(a.slotId);
+    const slotB = slotMap.get(b.slotId);
+    const startA = slotA?.startTime ?? a.slotLabel;
+    const startB = slotB?.startTime ?? b.slotLabel;
+    const byStart = startA.localeCompare(startB);
+    if (byStart !== 0) return byStart;
+    return (slotA?.endTime ?? "").localeCompare(slotB?.endTime ?? "");
   });
 
   return result;

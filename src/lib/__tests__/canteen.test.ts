@@ -1370,4 +1370,66 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
     const restored = store.getOverview().menu.find((m) => m.id === "item-custom-combo");
     expect(restored?.dailyStock).toBe(500);
   });
+
+  it("rejects empty/negative/out-of-range store mutations, guards inverted countdowns, and tie-breaks slots by endTime", async () => {
+    const { computeSlotCountdown } = await import("@/lib/slots");
+    const store = createCanteenStore({ menu: TEST_MENU, slots: [], orders: [] });
+
+    const sLateEnd = store.createSlot({
+      breakName: "Same Start B",
+      startTime: "16:30",
+      endTime: "16:45",
+      maxOrders: 10,
+    });
+    const sEarlyEnd = store.createSlot({
+      breakName: "Same Start A",
+      startTime: "16:30",
+      endTime: "16:40",
+      maxOrders: 10,
+    });
+    expect(store.getOverview().slots.map((s) => s.id)).toEqual([
+      sEarlyEnd.id,
+      sLateEnd.id,
+    ]);
+
+    expect(() =>
+      store.createOrder({
+        studentName: "Aarav",
+        studentId: "TIU-10",
+        slotId: sEarlyEnd.id,
+        paymentMethod: "upi",
+        items: [],
+      })
+    ).toThrowError(ValidationRuleError);
+
+    expect(() =>
+      store.createOrder({
+        studentName: "Aarav",
+        studentId: "TIU-10",
+        slotId: sEarlyEnd.id,
+        paymentMethod: "upi",
+        items: [{ menuItemId: "m-chai", quantity: -2 }],
+      })
+    ).toThrowError(ValidationRuleError);
+
+    expect(() =>
+      store.toggleMenuAvailability("m-chai", { dailyStock: -1 })
+    ).toThrowError(ValidationRuleError);
+
+    expect(() =>
+      store.createSlot({
+        breakName: "Invalid Cap",
+        startTime: "17:00",
+        endTime: "17:15",
+        maxOrders: 0,
+      })
+    ).toThrowError(ValidationRuleError);
+
+    expect(
+      computeSlotCountdown(
+        { startTime: "15:00", endTime: "14:00" },
+        new Date(2026, 11, 21, 14, 30, 0)
+      )
+    ).toBeNull();
+  });
 });

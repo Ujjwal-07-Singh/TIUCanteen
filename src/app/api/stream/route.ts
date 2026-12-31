@@ -17,6 +17,7 @@ export async function GET(request: Request) {
       const cleanup = () => {
         if (closed) return;
         closed = true;
+        request.signal.removeEventListener("abort", cleanup);
         if (heartbeat) {
           clearInterval(heartbeat);
           heartbeat = null;

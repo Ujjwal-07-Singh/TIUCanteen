@@ -39,13 +39,12 @@ export default function OrderTrackerPage() {
   useEffect(() => {
     if (notFoundRef.current) return;
     const cached = getSavedOrder(orderId);
-    if (cached) {
-      setOrder((prev) => prev ?? cached);
-    }
+    setOrder((prev) => (prev?.id === orderId ? prev : cached));
   }, [orderId, getSavedOrder]);
 
   useEffect(() => {
     notFoundRef.current = false;
+    setLoading(true);
     let active = true;
     let timer: ReturnType<typeof setInterval> | null = null;
     const controller = new AbortController();

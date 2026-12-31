@@ -41,8 +41,8 @@ const NEXT_STATUS: Partial<
 export default function KitchenDashboardPage() {
   const { t } = useLanguage();
   const { data, loading, refresh } = useCanteenStream();
-  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
-  const [busyMenuId, setBusyMenuId] = useState<string | null>(null);
+  const [busyOrderIds, setBusyOrderIds] = useState<Record<string, boolean>>({});
+  const [busyMenuIds, setBusyMenuIds] = useState<Record<string, boolean>>({});
   const [actionError, setActionError] = useState<string | null>(null);
 
   const slots = useMemo(() => data?.slots ?? [], [data?.slots]);
@@ -93,14 +93,18 @@ export default function KitchenDashboardPage() {
         },
       ] as const)
       .sort(([slotIdA], [slotIdB]) => {
-        const startA = slotMap.get(slotIdA)?.startTime ?? slotIdA;
-        const startB = slotMap.get(slotIdB)?.startTime ?? slotIdB;
-        return startA.localeCompare(startB);
+        const slotA = slotMap.get(slotIdA);
+        const slotB = slotMap.get(slotIdB);
+        const startA = slotA?.startTime ?? slotIdA;
+        const startB = slotB?.startTime ?? slotIdB;
+        const byStart = startA.localeCompare(startB);
+        if (byStart !== 0) return byStart;
+        return (slotA?.endTime ?? "").localeCompare(slotB?.endTime ?? "");
       });
   }, [slots, orders]);
 
   async function transitionOrder(orderId: string, status: OrderStatus) {
-    setBusyOrderId(orderId);
+    setBusyOrderIds((prev) => ({ ...prev, [orderId]: true }));
     setActionError(null);
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
@@ -117,7 +121,11 @@ export default function KitchenDashboardPage() {
     } catch {
       setActionError("Network error while updating order status.");
     } finally {
-      setBusyOrderId(null);
+      setBusyOrderIds((prev) => {
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
     }
   }
 
@@ -126,7 +134,7 @@ export default function KitchenDashboardPage() {
     currentlyAvailable: boolean,
     currentStock: number
   ) {
-    setBusyMenuId(menuItemId);
+    setBusyMenuIds((prev) => ({ ...prev, [menuItemId]: true }));
     setActionError(null);
     try {
       const patch = currentlyAvailable
@@ -146,7 +154,11 @@ export default function KitchenDashboardPage() {
     } catch {
       setActionError("Network error while updating item availability.");
     } finally {
-      setBusyMenuId(null);
+      setBusyMenuIds((prev) => {
+        const next = { ...prev };
+        delete next[menuItemId];
+        return next;
+      });
     }
   }
 
@@ -330,7 +342,7 @@ export default function KitchenDashboardPage() {
                           {action && (
                             <button
                               type="button"
-                              disabled={busyOrderId === order.id}
+                              disabled={Boolean(busyOrderIds[order.id])}
                               onClick={() =>
                                 transitionOrder(order.id, action.next)
                               }
@@ -389,7 +401,7 @@ export default function KitchenDashboardPage() {
 
                     <button
                       type="button"
-                      disabled={busyMenuId === item.id}
+                      disabled={Boolean(busyMenuIds[item.id])}
                       aria-label={`${available ? t.kitchen.markSoldOut : t.kitchen.restock} — ${item.name}`}
                       onClick={() =>
                         toggleStock(item.id, available, item.dailyStock)

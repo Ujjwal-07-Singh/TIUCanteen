@@ -70,6 +70,7 @@ export function computeSlotCountdown(
 
   const start = atLocalTime(now, times.startTime);
   const end = atLocalTime(now, times.endTime);
+  if (end.getTime() <= start.getTime()) return null;
 
   if (now.getTime() < start.getTime()) {
     const secs = Math.max(1, Math.ceil((start.getTime() - now.getTime()) / 1000));

@@ -80,7 +80,14 @@ export default function OrdersWalletPage() {
   const [lastSearchedId, setLastSearchedId] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancellingIds, setCancellingIds] = useState<Record<string, boolean>>({});
+  const lookupControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      lookupControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!syncedStudentIdRef.current && studentId) {
@@ -116,29 +123,37 @@ export default function OrdersWalletPage() {
       return;
     }
 
+    lookupControllerRef.current?.abort();
+    const controller = new AbortController();
+    lookupControllerRef.current = controller;
+
     setSearching(true);
     setErrorMsg(null);
     try {
       const res = await fetch(
         `/api/orders?studentId=${encodeURIComponent(cleaned)}`,
-        { cache: "no-store" }
+        { cache: "no-store", signal: controller.signal }
       );
       const json = (await res.json()) as { orders?: Order[]; error?: string };
+      if (controller.signal.aborted) return;
       if (!res.ok) {
         setErrorMsg(json.error ?? "Unable to search orders.");
         return;
       }
       setLookupResults(json.orders ?? []);
       setLastSearchedId(cleaned);
-    } catch {
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") return;
       setErrorMsg("Network error while looking up orders.");
     } finally {
-      setSearching(false);
+      if (lookupControllerRef.current === controller) {
+        setSearching(false);
+      }
     }
   }
 
   async function handleCancel(orderId: string) {
-    setCancellingId(orderId);
+    setCancellingIds((prev) => ({ ...prev, [orderId]: true }));
     setErrorMsg(null);
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
@@ -161,7 +176,11 @@ export default function OrdersWalletPage() {
     } catch {
       setErrorMsg("Network error while cancelling order.");
     } finally {
-      setCancellingId(null);
+      setCancellingIds((prev) => {
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
     }
   }
 
@@ -235,7 +254,7 @@ export default function OrdersWalletPage() {
           role="status"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950"
         >
-          <span>No orders matched Roll ID &ldquo;{lastSearchedId}&rdquo;.</span>
+          <span>{t.orders.noOrdersForId(lastSearchedId)}</span>
           <button
             type="button"
             onClick={() => {
@@ -244,7 +263,7 @@ export default function OrdersWalletPage() {
             }}
             className="font-extrabold underline"
           >
-            Clear
+            {t.orders.clearSearch}
           </button>
         </div>
       )}
@@ -318,12 +337,12 @@ export default function OrdersWalletPage() {
                     {canCancel && (
                       <button
                         type="button"
-                        disabled={cancellingId === order.id}
+                        disabled={Boolean(cancellingIds[order.id])}
                         onClick={() => handleCancel(order.id)}
                         className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-900 hover:bg-rose-100 disabled:opacity-50"
                       >
                         <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        {cancellingId === order.id
+                        {cancellingIds[order.id]
                           ? t.orders.cancelling
                           : t.orders.cancel}
                       </button>

@@ -18,7 +18,7 @@ type StatusFilter = "all" | AvailabilityStatus;
 export default function AdminPage() {
   const { t } = useLanguage();
   const { data, refresh } = useCanteenStream();
-  const [busySlotId, setBusySlotId] = useState<string | null>(null);
+  const [busySlotIds, setBusySlotIds] = useState<Record<string, boolean>>({});
   const [slotError, setSlotError] = useState<string | null>(null);
   const [newBreakName, setNewBreakName] = useState("");
   const [newStartTime, setNewStartTime] = useState("16:30");
@@ -43,7 +43,7 @@ export default function AdminPage() {
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(
     null
   );
-  const [busyMenuId, setBusyMenuId] = useState<string | null>(null);
+  const [busyMenuIds, setBusyMenuIds] = useState<Record<string, boolean>>({});
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [inventoryQuery, setInventoryQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -92,7 +92,7 @@ export default function AdminPage() {
       isActive?: boolean;
     }
   ) {
-    setBusySlotId(slotId);
+    setBusySlotIds((prev) => ({ ...prev, [slotId]: true }));
     setSlotError(null);
     try {
       const res = await fetch(`/api/slots/${slotId}`, {
@@ -118,7 +118,11 @@ export default function AdminPage() {
       setSlotError("Network error while updating break slot.");
       return false;
     } finally {
-      setBusySlotId(null);
+      setBusySlotIds((prev) => {
+        const next = { ...prev };
+        delete next[slotId];
+        return next;
+      });
     }
   }
 
@@ -259,7 +263,7 @@ export default function AdminPage() {
     menuItemId: string,
     patch: { isAvailable?: boolean; dailyStock?: number }
   ) {
-    setBusyMenuId(menuItemId);
+    setBusyMenuIds((prev) => ({ ...prev, [menuItemId]: true }));
     setInventoryError(null);
     try {
       const res = await fetch(`/api/menu/${menuItemId}`, {
@@ -276,7 +280,11 @@ export default function AdminPage() {
     } catch {
       setInventoryError("Network error while updating menu inventory.");
     } finally {
-      setBusyMenuId(null);
+      setBusyMenuIds((prev) => {
+        const next = { ...prev };
+        delete next[menuItemId];
+        return next;
+      });
     }
   }
 
@@ -359,6 +367,7 @@ export default function AdminPage() {
               type="text"
               required
               minLength={2}
+              maxLength={50}
               value={newBreakName}
               onChange={(e) => setNewBreakName(e.target.value)}
               placeholder="e.g. Evening Lab Break"
@@ -460,7 +469,7 @@ export default function AdminPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={busySlotId === slot.id}
+                      disabled={Boolean(busySlotIds[slot.id])}
                       aria-label={`${isEditing ? "Cancel editing" : "Edit"} ${slot.breakName}`}
                       onClick={() =>
                         isEditing
@@ -475,7 +484,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       disabled={
-                        busySlotId === slot.id ||
+                        Boolean(busySlotIds[slot.id]) ||
                         slot.maxOrders - 5 < Math.max(1, slot.reservedCount)
                       }
                       aria-label={`Decrease max orders for ${slot.breakName} by 5`}
@@ -490,7 +499,7 @@ export default function AdminPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={busySlotId === slot.id}
+                      disabled={Boolean(busySlotIds[slot.id])}
                       aria-label={`Increase max orders for ${slot.breakName} by 5`}
                       onClick={() =>
                         void updateSlot(slot.id, {
@@ -503,7 +512,7 @@ export default function AdminPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={busySlotId === slot.id}
+                      disabled={Boolean(busySlotIds[slot.id])}
                       aria-pressed={slot.isActive}
                       aria-label={`${slot.isActive ? "Pause" : "Activate"} ${slot.breakName}`}
                       onClick={() =>
@@ -524,6 +533,7 @@ export default function AdminPage() {
                   <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-12">
                     <input
                       type="text"
+                      maxLength={50}
                       aria-label="Edit break name"
                       value={editBreakName}
                       onChange={(e) => setEditBreakName(e.target.value)}
@@ -554,7 +564,7 @@ export default function AdminPage() {
                     />
                     <button
                       type="button"
-                      disabled={busySlotId === slot.id}
+                      disabled={Boolean(busySlotIds[slot.id])}
                       onClick={async () => {
                         const trimmedBreak = editBreakName.trim();
                         const parsedEditCap = Number(editMaxOrders);
@@ -635,6 +645,7 @@ export default function AdminPage() {
               type="text"
               required
               minLength={2}
+              maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Aloo Paratha Combo"
@@ -674,6 +685,7 @@ export default function AdminPage() {
               type="text"
               required
               minLength={4}
+              maxLength={160}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Served hot with curd and pickle."
@@ -890,7 +902,7 @@ export default function AdminPage() {
         <div className="mt-4 divide-y divide-slate-100">
           {filteredInventory.map((item) => {
             const availability = getItemAvailability(item);
-            const busy = busyMenuId === item.id;
+            const busy = Boolean(busyMenuIds[item.id]);
             const adjustStock = (delta: number) => {
               const nextStock = Math.min(
                 500,

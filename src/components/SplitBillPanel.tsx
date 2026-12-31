@@ -265,6 +265,7 @@ export function SplitBillPanel({
                   <div className="flex items-center justify-between gap-2">
                     <input
                       type="text"
+                      maxLength={60}
                       aria-label={`Name for group member ${member.name || "Student"}`}
                       value={member.name}
                       onChange={(e) =>

@@ -337,6 +337,8 @@ const EN_DICT = {
     emptyLookupError:
       "Enter your TIU Roll ID (e.g. TIU24CSE042) to search your orders.",
     soldOutReorder: "Items from that order are currently sold out.",
+    noOrdersForId: (id: string) => `No orders matched Roll ID "${id}".`,
+    clearSearch: "Clear",
     countdownStartsIn: (dur: string) => `Starts in ${dur}`,
     countdownOpenNow: (dur: string) => `Open now · ${dur} left`,
     countdownEnded: (dur: string) => `Ended today · next in ${dur}`,
@@ -792,6 +794,8 @@ const HI_DICT: TranslationDict = {
     emptyLookupError:
       "अपने ऑर्डर खोजने के लिए TIU रोल आईडी (जैसे TIU24CSE042) दर्ज करें।",
     soldOutReorder: "उस ऑर्डर के आइटम अभी उपलब्ध नहीं हैं।",
+    noOrdersForId: (id: string) => `रोल आईडी "${id}" के लिए कोई ऑर्डर नहीं मिला।`,
+    clearSearch: "साफ़ करें",
     countdownStartsIn: (dur: string) => `${dur} में शुरू`,
     countdownOpenNow: (dur: string) => `अभी खुला · ${dur} शेष`,
     countdownEnded: (dur: string) => `आज समाप्त · अगला ${dur} में`,
@@ -1245,6 +1249,8 @@ const BN_DICT: TranslationDict = {
     emptyLookupError:
       "অর্ডার খুঁজতে আপনার TIU রোল আইডি (যেমন TIU24CSE042) লিখুন।",
     soldOutReorder: "ওই অর্ডারের আইটেমগুলো বর্তমানে শেষ হয়ে গেছে।",
+    noOrdersForId: (id: string) => `রোল আইডি "${id}"-এর কোনো অর্ডার পাওয়া যায়নি।`,
+    clearSearch: "মুছুন",
     countdownStartsIn: (dur: string) => `${dur} পরে শুরু`,
     countdownOpenNow: (dur: string) => `এখন খোলা · ${dur} বাকি`,
     countdownEnded: (dur: string) => `আজ শেষ · পরবর্তী ${dur} পর`,
