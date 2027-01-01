@@ -1432,4 +1432,74 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       )
     ).toBeNull();
   });
+
+  it("sorts unsorted seed slots chronologically, validates addMenuItem bounds, and checks max lengths/split member count", async () => {
+    const { validateCheckoutSubmission } = await import("@/lib/validation");
+
+    const store = createCanteenStore({
+      menu: TEST_MENU,
+      slots: [
+        {
+          id: "late",
+          label: "15:00 – 15:15",
+          breakName: "Late",
+          startTime: "15:00",
+          endTime: "15:15",
+          maxOrders: 10,
+          reservedCount: 0,
+          isActive: true,
+        },
+        {
+          id: "early",
+          label: "11:00 – 11:15",
+          breakName: "Early",
+          startTime: "11:00",
+          endTime: "11:15",
+          maxOrders: 10,
+          reservedCount: 0,
+          isActive: true,
+        },
+      ],
+      orders: [],
+    });
+
+    expect(store.getOverview().slots.map((s) => s.id)).toEqual([
+      "early",
+      "late",
+    ]);
+
+    expect(() =>
+      store.addMenuItem({
+        name: "Invalid Freebie",
+        description: "Test zero price item",
+        category: "Beverages & Mocktails",
+        pricePaise: 0,
+        prepTimeMins: 1,
+        isQuickGrab: true,
+        dietaryTag: "veg",
+        isAvailable: true,
+        dailyStock: 10,
+      })
+    ).toThrowError(ValidationRuleError);
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "A".repeat(61),
+        studentId: "TIU-101",
+        paymentMethod: "upi",
+        splitEnabled: false,
+        splitMembers: [],
+      })
+    ).toMatch(/60/);
+
+    expect(
+      validateCheckoutSubmission({
+        studentName: "Aarav",
+        studentId: "TIU-101",
+        paymentMethod: "upi",
+        splitEnabled: true,
+        splitMembers: [{ name: "Aarav", paymentMethod: "upi" }],
+      })
+    ).toMatch(/2/);
+  });
 });

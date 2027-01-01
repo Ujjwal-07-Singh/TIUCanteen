@@ -163,11 +163,19 @@ export function validateCheckoutSubmission(params: {
   locale?: Locale;
 }): string | null {
   const msgs = getDictionary(params.locale ?? "en").validation;
-  if (params.studentName.trim().length < 2) {
+  const trimmedName = params.studentName.trim();
+  const trimmedId = params.studentId.trim();
+  if (trimmedName.length < 2) {
     return msgs.nameMin;
   }
-  if (params.studentId.trim().length < 3) {
+  if (trimmedName.length > 60) {
+    return msgs.nameMax;
+  }
+  if (trimmedId.length < 3) {
     return msgs.idMin;
+  }
+  if (trimmedId.length > 30) {
+    return msgs.idMax;
   }
   if (!params.splitEnabled && params.paymentMethod === "card") {
     const digits = (params.cardLast4 ?? "").trim();
@@ -183,6 +191,9 @@ export function validateCheckoutSubmission(params: {
           return msgs.splitCardDigits(member.name.trim() || "student");
         }
       }
+    }
+    if (params.splitMembers.length < 2 || params.splitMembers.length > 12) {
+      return msgs.splitMembersCount;
     }
   }
   return null;

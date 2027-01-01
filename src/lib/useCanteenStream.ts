@@ -1,26 +1,59 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CanteenOverview } from "@/types/canteen";
 
 export function useCanteenStream(initialData?: CanteenOverview | null) {
   const [data, setData] = useState<CanteenOverview | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
   const [connected, setConnected] = useState(false);
+  const mountedRef = useRef(true);
+  const refreshControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      refreshControllerRef.current?.abort();
+    };
+  }, []);
+
+  const applySnapshot = useCallback((next: CanteenOverview) => {
+    if (!mountedRef.current) return;
+    setData((prev) => {
+      if (
+        prev &&
+        prev.updatedAt &&
+        next.updatedAt &&
+        prev.updatedAt > next.updatedAt
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
 
   const refresh = useCallback(async () => {
+    refreshControllerRef.current?.abort();
+    const controller = new AbortController();
+    refreshControllerRef.current = controller;
     try {
-      const res = await fetch("/api/overview", { cache: "no-store" });
-      if (res.ok) {
+      const res = await fetch("/api/overview", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.ok && mountedRef.current && !controller.signal.aborted) {
         const json = (await res.json()) as CanteenOverview;
-        setData(json);
+        applySnapshot(json);
       }
     } catch {
       // Keep last known snapshot on flaky campus Wi-Fi
     } finally {
-      setLoading(false);
+      if (mountedRef.current && refreshControllerRef.current === controller) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [applySnapshot]);
 
   useEffect(() => {
     let closed = false;
@@ -44,7 +77,7 @@ export function useCanteenStream(initialData?: CanteenOverview | null) {
           if (closed) return;
           try {
             const parsed = JSON.parse((event as MessageEvent).data) as CanteenOverview;
-            setData(parsed);
+            applySnapshot(parsed);
             setLoading(false);
             setConnected(true);
             backoff = 1_000;
@@ -91,7 +124,7 @@ export function useCanteenStream(initialData?: CanteenOverview | null) {
       eventSource?.close();
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [initialData, refresh]);
+  }, [initialData, refresh, applySnapshot]);
 
   return { data, loading, connected, refresh };
 }

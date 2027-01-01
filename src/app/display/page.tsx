@@ -10,10 +10,21 @@ export default function DisplayBoardPage() {
   const { data, loading, connected } = useCanteenStream();
 
   const orders = data?.orders ?? [];
-  const preparingTokens = orders.filter(
-    (o) => o.status === "pending" || o.status === "preparing"
-  );
-  const readyTokens = orders.filter((o) => o.status === "ready");
+  const preparingTokens = orders
+    .filter((o) => o.status === "pending" || o.status === "preparing")
+    .sort((a, b) => {
+      if (a.status !== b.status) {
+        return a.status === "preparing" ? -1 : 1;
+      }
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    });
+  const readyTokens = orders
+    .filter((o) => o.status === "ready")
+    .sort(
+      (a, b) =>
+        new Date(a.readyAt ?? a.createdAt).getTime() -
+        new Date(b.readyAt ?? b.createdAt).getTime()
+    );
 
   return (
     <div className="space-y-6">

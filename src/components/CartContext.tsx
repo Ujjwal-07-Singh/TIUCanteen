@@ -143,12 +143,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   quantity: Math.min(Math.floor(c.quantity), MAX_ORDER_ITEM_QTY),
                 }))
             : [];
+          const validStatuses = new Set([
+            "pending",
+            "preparing",
+            "ready",
+            "picked_up",
+            "completed",
+            "cancelled",
+          ]);
           const safeRecentOrders = Array.isArray(parsed.recentOrders)
             ? parsed.recentOrders.filter(
                 (o): o is Order =>
                   Boolean(o) &&
                   typeof o.id === "string" &&
                   typeof o.tokenCode === "string" &&
+                  typeof o.slotLabel === "string" &&
+                  typeof o.createdAt === "string" &&
+                  typeof o.status === "string" &&
+                  validStatuses.has(o.status) &&
+                  typeof o.totalPaise === "number" &&
+                  Number.isFinite(o.totalPaise) &&
+                  o.totalPaise >= 0 &&
                   Array.isArray(o.items)
               )
             : [];

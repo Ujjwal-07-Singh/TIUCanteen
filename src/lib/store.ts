@@ -133,7 +133,11 @@ export function createCanteenStore(seed?: {
   orders?: Order[];
 }): CanteenStore {
   const menu: MenuItem[] = structuredClone(seed?.menu ?? INITIAL_MENU);
-  const slots: PickupSlot[] = structuredClone(seed?.slots ?? INITIAL_SLOTS);
+  const slots: PickupSlot[] = structuredClone(seed?.slots ?? INITIAL_SLOTS).sort(
+    (a, b) =>
+      a.startTime.localeCompare(b.startTime) ||
+      a.endTime.localeCompare(b.endTime)
+  );
   const orders: Order[] = structuredClone(
     seed?.orders ?? createInitialOrders()
   ).map((o) => (o.qrToken ? o : { ...o, qrToken: signPickupQrToken(o.id) }));
@@ -489,6 +493,27 @@ export function createCanteenStore(seed?: {
     },
 
     addMenuItem(item: Omit<MenuItem, "id">) {
+      if (!Number.isFinite(item.pricePaise) || item.pricePaise <= 0) {
+        throw new ValidationRuleError("Item price must be greater than zero.");
+      }
+      if (
+        !Number.isInteger(item.prepTimeMins) ||
+        item.prepTimeMins < 1 ||
+        item.prepTimeMins > 45
+      ) {
+        throw new ValidationRuleError(
+          "Prep time must be a whole number between 1 and 45 minutes."
+        );
+      }
+      if (
+        !Number.isInteger(item.dailyStock) ||
+        item.dailyStock < 0 ||
+        item.dailyStock > 500
+      ) {
+        throw new ValidationRuleError(
+          "Daily stock must be a whole number between 0 and 500."
+        );
+      }
       const slug =
         item.name
           .toLowerCase()
@@ -497,6 +522,9 @@ export function createCanteenStore(seed?: {
       menuItemSeq += 1;
       const created: MenuItem = {
         ...item,
+        name: item.name.trim(),
+        description: item.description.trim(),
+        isAvailable: item.dailyStock > 0 && item.isAvailable,
         id: `item-${slug}-${Date.now().toString(36)}-${menuItemSeq}`,
       };
       menu.unshift(created);

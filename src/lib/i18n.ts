@@ -463,12 +463,15 @@ const EN_DICT = {
   },
   validation: {
     nameMin: "Please enter your full name (at least 2 characters).",
+    nameMax: "Student name must be 60 characters or fewer.",
     idMin:
       "Please enter your TIU Student ID / Roll number (at least 3 characters).",
+    idMax: "TIU Student ID / Roll number must be 30 characters or fewer.",
     cardDigits:
       "Enter all 4 digits for the card ending number (or leave blank).",
     splitCardDigits: (name: string) =>
       `Enter all 4 digits for ${name}'s card last-4.`,
+    splitMembersCount: "Group split orders require between 2 and 12 members.",
   },
 };
 
@@ -920,11 +923,14 @@ const HI_DICT: TranslationDict = {
   },
   validation: {
     nameMin: "कृपया अपना पूरा नाम दर्ज करें (कम से कम 2 अक्षर)।",
+    nameMax: "छात्र का नाम 60 अक्षरों या उससे कम होना चाहिए।",
     idMin: "कृपया अपनी TIU छात्र आईडी / रोल नंबर दर्ज करें (कम से कम 3 अक्षर)।",
+    idMax: "TIU छात्र आईडी / रोल नंबर 30 अक्षरों या उससे कम होना चाहिए।",
     cardDigits:
       "कार्ड के अंतिम 4 अंक पूरे दर्ज करें (या खाली छोड़ें)।",
     splitCardDigits: (name: string) =>
       `${name} के कार्ड के अंतिम 4 अंक पूरे दर्ज करें।`,
+    splitMembersCount: "ग्रुप स्प्लिट ऑर्डर में 2 से 12 सदस्य होने चाहिए।",
   },
 };
 
@@ -1375,12 +1381,15 @@ const BN_DICT: TranslationDict = {
   },
   validation: {
     nameMin: "অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।",
+    nameMax: "শিক্ষার্থীর নাম ৬০ অক্ষর বা তার কম হতে হবে।",
     idMin:
       "অনুগ্রহ করে আপনার TIU শিক্ষার্থী আইডি / রোল নম্বর লিখুন (কমপক্ষে ৩ অক্ষর)।",
+    idMax: "TIU শিক্ষার্থী আইডি / রোল নম্বর ৩০ অক্ষর বা তার কম হতে হবে।",
     cardDigits:
       "কার্ডের শেষ ৪টি সংখ্যা সঠিকভাবে লিখুন (অথবা খালি রাখুন)।",
     splitCardDigits: (name: string) =>
       `${name}-এর কার্ডের শেষ ৪টি সংখ্যা লিখুন।`,
+    splitMembersCount: "গ্রুপ স্প্লিট অর্ডারের জন্য ২ থেকে ১২ জন সদস্য প্রয়োজন।",
   },
 };
 

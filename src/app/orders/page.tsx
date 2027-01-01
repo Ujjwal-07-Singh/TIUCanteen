@@ -283,7 +283,7 @@ export default function OrdersWalletPage() {
           {combinedOrders.map((order) => {
             const canCancel =
               order.status === "pending" || order.status === "preparing";
-            const statusMeta = STATUS_META[order.status];
+            const statusMeta = STATUS_META[order.status] ?? STATUS_META.pending;
             const StatusIcon = statusMeta.icon;
             const statusLabel =
               t.orders.statusLabels[order.status] ?? statusMeta.label;
