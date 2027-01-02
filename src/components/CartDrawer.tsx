@@ -177,7 +177,15 @@ export function CartDrawer() {
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
-    if (cart.length === 0 || submitting) return;
+    if (
+      cart.length === 0 ||
+      submitting ||
+      !liveDataLoaded ||
+      !hasValidSlot ||
+      hasUnavailableItem
+    ) {
+      return;
+    }
 
     setErrorMessage(null);
     setSuggestedSlot(null);

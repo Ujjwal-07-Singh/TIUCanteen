@@ -1502,4 +1502,58 @@ describe("TIUCanteen core crowd, pricing, and reservation logic", () => {
       })
     ).toMatch(/2/);
   });
+
+  it("enforces store-level student/split guards and matches both completed and picked_up via GET /api/orders?status=completed", async () => {
+    const { GET: getOrders } = await import("@/app/api/orders/route");
+    const { getCanteenStore } = await import("@/lib/store");
+    const store = createCanteenStore({ menu: TEST_MENU, slots: TEST_SLOTS, orders: [] });
+
+    expect(() =>
+      store.createOrder({
+        studentName: "A",
+        studentId: "TIU-101",
+        slotId: "s-1",
+        paymentMethod: "upi",
+        items: [{ menuItemId: "m-chai", quantity: 1 }],
+      })
+    ).toThrowError(ValidationRuleError);
+
+    expect(() =>
+      store.createOrder({
+        studentName: "Aarav",
+        studentId: "TIU-101",
+        slotId: "s-1",
+        paymentMethod: "upi",
+        items: [{ menuItemId: "m-chai", quantity: 1 }],
+        splitBill: {
+          mode: "equal",
+          members: [{ id: "m-1", name: "Aarav", paymentMethod: "upi", paid: true }],
+        },
+      })
+    ).toThrowError(ValidationRuleError);
+
+    const globalStore = getCanteenStore();
+    const openSlot = globalStore.getOverview().slots[0];
+    const legacyPickedUp = globalStore.createOrder({
+      studentName: "Mira Sen",
+      studentId: "TIU-COLLECTED-TEST",
+      slotId: openSlot.id,
+      paymentMethod: "upi",
+      items: [{ menuItemId: "item-ready-coffee", quantity: 1 }],
+    });
+    globalStore.updateOrderStatus(legacyPickedUp.id, "picked_up");
+
+    const completedRes = await getOrders(
+      new Request(
+        "http://localhost/api/orders?status=completed&studentId=TIU-COLLECTED-TEST"
+      )
+    );
+    expect(completedRes.status).toBe(200);
+    const completedJson = (await completedRes.json()) as {
+      orders: Array<{ id: string }>;
+    };
+    expect(completedJson.orders.some((o) => o.id === legacyPickedUp.id)).toBe(
+      true
+    );
+  });
 });

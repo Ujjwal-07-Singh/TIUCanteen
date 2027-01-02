@@ -277,16 +277,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const replaceCartWithOrder = useCallback((order: Order, menu: MenuItem[]) => {
     if (menu.length === 0) return false;
     const byId = new Map(menu.map((m) => [m.id, m]));
-    const nextCart: CartEntry[] = [];
+    const qtyByItemId = new Map<string, number>();
     for (const item of order.items) {
-      const live = byId.get(item.menuItemId);
+      if (!Number.isFinite(item.quantity) || item.quantity <= 0) continue;
+      qtyByItemId.set(
+        item.menuItemId,
+        (qtyByItemId.get(item.menuItemId) ?? 0) + Math.floor(item.quantity)
+      );
+    }
+    const nextCart: CartEntry[] = [];
+    for (const [menuItemId, requestedQty] of qtyByItemId.entries()) {
+      const live = byId.get(menuItemId);
       if (live && live.isAvailable && live.dailyStock > 0) {
         nextCart.push({
           menuItemId: live.id,
           name: live.name,
           pricePaise: live.pricePaise,
           isQuickGrab: live.isQuickGrab,
-          quantity: Math.min(item.quantity, live.dailyStock, MAX_ORDER_ITEM_QTY),
+          quantity: Math.min(requestedQty, live.dailyStock, MAX_ORDER_ITEM_QTY),
         });
       }
     }

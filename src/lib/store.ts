@@ -182,14 +182,41 @@ export function createCanteenStore(seed?: {
     },
 
     createOrder(input: CreateOrderInput) {
+      const trimmedName = input.studentName.trim();
+      const trimmedStudentId = input.studentId.trim().toUpperCase();
+      if (trimmedName.length < 2) {
+        throw new ValidationRuleError("Student name must be at least 2 characters.");
+      }
+      if (trimmedStudentId.length < 3) {
+        throw new ValidationRuleError("Student ID must be at least 3 characters.");
+      }
+      if (input.splitBill) {
+        if (
+          input.splitBill.members.length < 2 ||
+          input.splitBill.members.length > 12
+        ) {
+          throw new ValidationRuleError(
+            "Group split orders require between 2 and 12 members."
+          );
+        }
+        if (
+          new Set(input.splitBill.members.map((m) => m.id)).size !==
+          input.splitBill.members.length
+        ) {
+          throw new ValidationRuleError(
+            "Duplicate split bill member IDs are not allowed."
+          );
+        }
+      }
+
       // Idempotency guard against double-tap submissions on campus Wi-Fi,
       // scoped to the requesting student and active (non-cancelled) orders
-      if (input.idempotencyKey) {
-        const normalizedStudentId = input.studentId.trim().toUpperCase();
+      const normalizedIdempotencyKey = input.idempotencyKey?.trim() || undefined;
+      if (normalizedIdempotencyKey) {
         const existing = orders.find(
           (o) =>
-            o.idempotencyKey === input.idempotencyKey &&
-            o.studentId.toUpperCase() === normalizedStudentId &&
+            o.idempotencyKey === normalizedIdempotencyKey &&
+            o.studentId.toUpperCase() === trimmedStudentId &&
             o.status !== "cancelled"
         );
         if (existing) {
@@ -327,7 +354,7 @@ export function createCanteenStore(seed?: {
           isQuickGrab: line.menuItem.isQuickGrab,
         })),
         ...(splitBill ? { splitBill } : {}),
-        idempotencyKey: input.idempotencyKey,
+        idempotencyKey: normalizedIdempotencyKey,
         qrToken: signPickupQrToken(orderId),
         createdAt: new Date().toISOString(),
       };

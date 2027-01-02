@@ -51,7 +51,14 @@ export default function CartPage() {
     clearCart,
     setSelectedSlotId,
     savePlacedOrder,
+    reconcileRecentOrders,
   } = useCart();
+
+  useEffect(() => {
+    if (data?.orders) {
+      reconcileRecentOrders(data.orders);
+    }
+  }, [data?.orders, reconcileRecentOrders]);
 
   const [nameInput, setNameInput] = useState(studentName);
   const [rollInput, setRollInput] = useState(studentId);
@@ -150,7 +157,15 @@ export default function CartPage() {
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
-    if (cart.length === 0 || submitting) return;
+    if (
+      cart.length === 0 ||
+      submitting ||
+      !liveDataLoaded ||
+      !hasValidSlot ||
+      hasUnavailableItem
+    ) {
+      return;
+    }
 
     setErrorMessage(null);
     setSuggestedSlot(null);

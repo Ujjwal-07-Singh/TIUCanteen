@@ -1,4 +1,5 @@
 import { apiError, apiOk } from "@/lib/api-response";
+import { isOrderCollected } from "@/lib/pickup-qr";
 import {
   getCanteenStore,
   SlotFullError,
@@ -18,11 +19,14 @@ export async function GET(request: Request) {
 
   const filtered = orders.filter((order) => {
     if (statusFilter === "active") {
-      if (
-        order.status === "picked_up" ||
-        order.status === "completed" ||
-        order.status === "cancelled"
-      ) {
+      if (isOrderCollected(order.status) || order.status === "cancelled") {
+        return false;
+      }
+    } else if (
+      statusFilter === "completed" ||
+      statusFilter === "picked_up"
+    ) {
+      if (!isOrderCollected(order.status)) {
         return false;
       }
     } else if (statusFilter && order.status !== statusFilter) {

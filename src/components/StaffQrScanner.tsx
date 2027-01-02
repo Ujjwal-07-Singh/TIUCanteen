@@ -206,6 +206,7 @@ export function StaffQrScanner({ onVerified }: { onVerified: () => Promise<void>
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting || verifyingRef.current) return;
     if (!staffPin.trim()) {
       setResult({
         ok: false,

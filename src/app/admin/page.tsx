@@ -128,6 +128,7 @@ export default function AdminPage() {
 
   async function handleCreateSlot(e: React.FormEvent) {
     e.preventDefault();
+    if (creatingSlot) return;
     setSlotError(null);
     if (newBreakName.trim().length < 2) {
       setSlotError("Enter a break name of at least 2 characters.");
@@ -184,6 +185,7 @@ export default function AdminPage() {
 
   async function handleAddMenuItem(e: React.FormEvent) {
     e.preventDefault();
+    if (savingItem) return;
     setFeedback(null);
 
     const trimmedName = name.trim();
@@ -244,6 +246,7 @@ export default function AdminPage() {
 
       setName("");
       setDescription("");
+      setIsQuickGrab(false);
       setFeedback({
         ok: true,
         text: "Menu item added with live ₹ price tag!",
